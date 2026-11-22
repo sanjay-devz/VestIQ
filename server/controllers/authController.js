@@ -1,4 +1,4 @@
-import User from '../models/User.js'
+ import User from '../models/User.js'
 import { createToken, tokenCookieName, tokenCookieOptions } from '../utils/auth.js'
 
 const userView = (user) => ({ id: user.id, name: user.name, email: user.email, profileImage: user.profileImage })
