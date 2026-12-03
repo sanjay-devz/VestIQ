@@ -40,6 +40,7 @@
     calendarView: 'week',
     cursor: startOfWeek(new Date()),
     selectedDate: null,
+    selectedDayOutfitId: null,
     toastTimer: null,
     studio: {
       editingId: null,
@@ -699,12 +700,18 @@
   }
 
   function updatePickedCount() {
-    const n = $$('#outfit-picker input:checked').length;
-    $('#picked-count').textContent = `${n} selected`;
+    const pickedIds = $$('#outfit-picker input:checked').map(i => i.value);
+    const pickedItems = pickedIds.map(id => state.items.find(i => i.id === id)).filter(Boolean);
+    $('#picked-count').textContent = `${pickedItems.length} selected`;
+    $('#outfit-dummy-preview').innerHTML = G.renderDummyOutfitSvg(pickedItems);
+    $('#outfit-dummy-caption').textContent = pickedItems.length
+      ? `Wearing: ${pickedItems.map(i => i.name).join(' · ')}`
+      : 'Select pieces on the left to dress the 2D dummy.';
   }
 
-  function openDayDialog(date) {
+  function openDayDialog(date, preferredOutfitId = null) {
     state.selectedDate = date;
+    state.selectedDayOutfitId = preferredOutfitId;
     $('#day-dialog-title').textContent = dateLabel(date);
     renderDayOutfits();
     $('#day-dialog').showModal();
@@ -712,20 +719,71 @@
 
   function renderDayOutfits() {
     const outfits = state.outfits.filter(o => o.date === state.selectedDate);
-    $('#day-outfits').innerHTML = outfits.length
-      ? outfits.map(o => `
-          <div class="day-outfit-row">
-            <span class="nav-icon">✦</span>
-            <div class="outfit-copy">
-              <b>${safe(o.name)}</b>
-              <small>${o.itemIds.map(id => state.items.find(i => i.id === id)?.name).filter(Boolean).map(safe).join(' · ') || 'No pieces selected yet'}</small>
-            </div>
-            <button class="remove-outfit" data-remove-outfit="${safe(o.id)}">Remove</button>
-          </div>
-        `).join('')
-      : '<div class="empty-state" style="padding:28px 12px"><div class="empty-illustration">◷</div><h3>No outfit planned yet</h3><p>Pick a look for this day and tomorrow-you will thank you.</p></div>';
+    let activeOutfit = outfits.find(o => o.id === state.selectedDayOutfitId) || outfits[0] || null;
+    state.selectedDayOutfitId = activeOutfit?.id || null;
 
-    $$('[data-remove-outfit]').forEach(b => b.addEventListener('click', () => {
+    const activePieces = activeOutfit
+      ? activeOutfit.itemIds.map(id => state.items.find(i => i.id === id)).filter(Boolean)
+      : [];
+
+    $('#day-dummy-preview').innerHTML = G.renderDummyOutfitSvg(activePieces);
+    $('#day-dummy-caption').textContent = activeOutfit
+      ? (activePieces.length
+          ? `${activeOutfit.name} — ${activePieces.map(i => i.name).join(' · ')}`
+          : `${activeOutfit.name} — no pieces selected yet`)
+      : 'No outfit scheduled for this day yet.';
+
+    $('#day-outfits').innerHTML = outfits.length
+      ? outfits.map(o => {
+          const isActive = o.id === activeOutfit?.id;
+          const pieces = o.itemIds.map(id => state.items.find(i => i.id === id)).filter(Boolean);
+          return `
+            <div class="day-outfit-row ${isActive ? 'active' : ''}" data-select-outfit="${safe(o.id)}">
+              <div class="day-outfit-head">
+                <div class="outfit-copy">
+                  <b>${safe(o.name)}</b>
+                  ${isActive ? '<span class="on-dummy-badge">On 2D dummy</span>' : ''}
+                </div>
+                <button type="button" class="remove-outfit" data-remove-outfit="${safe(o.id)}">Remove</button>
+              </div>
+              <div class="day-piece-chips">
+                ${pieces.length
+                  ? pieces.map(p => `
+                      <div class="day-piece-chip">
+                        <span class="day-piece-thumb">${G.renderGarmentSvg(p)}</span>
+                        <span class="day-piece-info">
+                          <strong>${safe(p.name)}</strong>
+                          <small>${safe(p.color || G.nearestColorName(itemPrimaryHex(p)))} · ${safe(G.PATTERN_LABELS[p.pattern || 'solid'] || 'Solid')}</small>
+                        </span>
+                        <button type="button" class="chip-remove-btn" data-remove-piece="${safe(p.id)}" data-outfit-id="${safe(o.id)}" title="Remove piece from look" aria-label="Remove ${safe(p.name)} from ${safe(o.name)}">×</button>
+                      </div>
+                    `).join('')
+                  : '<small class="empty-pieces-note">No pieces in this look yet.</small>'}
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<div class="empty-state" style="padding:28px 12px"><div class="empty-illustration">◷</div><h3>No outfit planned yet</h3><p>Pick a look for this day and see the 2D dummy wear it.</p></div>';
+
+    $$('[data-select-outfit]').forEach(row => row.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      state.selectedDayOutfitId = row.dataset.selectOutfit;
+      renderDayOutfits();
+    }));
+
+    $$('[data-remove-piece]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const oid = btn.dataset.outfitId;
+      const pid = btn.dataset.removePiece;
+      state.outfits = state.outfits.map(o =>
+        o.id === oid ? { ...o, itemIds: o.itemIds.filter(id => id !== pid) } : o
+      );
+      persist('Piece removed from look.');
+      renderDayOutfits();
+    }));
+
+    $$('[data-remove-outfit]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
       state.outfits = state.outfits.filter(o => o.id !== b.dataset.removeOutfit);
       persist('Outfit removed.');
       renderDayOutfits();
@@ -770,7 +828,10 @@
     }
 
     $$('.day-cell').forEach(cell => {
-      cell.addEventListener('click', () => openDayDialog(cell.dataset.date));
+      cell.addEventListener('click', e => {
+        const card = e.target.closest('.day-outfit-card');
+        openDayDialog(cell.dataset.date, card?.dataset.outfitId || null);
+      });
       cell.addEventListener('dragover', e => { e.preventDefault(); cell.classList.add('drag-over'); });
       cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
       cell.addEventListener('drop', e => {
@@ -789,9 +850,10 @@
     const cards = outfits.map(o => {
       const pieces = o.itemIds.map(id => state.items.find(i => i.id === id)).filter(Boolean);
       const dots = pieces.slice(0, 5).map(i => `<i style="background:${itemPrimaryHex(i)}"></i>`).join('');
-      return `<div class="day-outfit-card" data-date="${date}"><div class="day-outfit-name">${safe(o.name)}</div><div class="scheduled-pieces">${dots}</div><div class="day-outfit-meta">${pieces.length} piece${pieces.length === 1 ? '' : 's'}</div></div>`;
+      return `<div class="day-outfit-card" data-date="${date}" data-outfit-id="${safe(o.id)}"><div class="day-outfit-name">${safe(o.name)}</div><div class="scheduled-pieces">${dots}</div><div class="day-outfit-meta">${pieces.length} piece${pieces.length === 1 ? '' : 's'}</div></div>`;
     }).join('');
-    return `<div class="day-cell ${today ? 'today' : ''} ${otherMonth ? 'other-month' : ''}" data-date="${date}"><div class="day-number">${d.getDate()}</div>${cards}<div class="day-add-hint">＋ plan a look</div></div>`;
+    const hintText = outfits.length ? '👁 tap to view on 2D dummy' : '＋ plan a look';
+    return `<div class="day-cell ${today ? 'today' : ''} ${otherMonth ? 'other-month' : ''}" data-date="${date}"><div class="day-number">${d.getDate()}</div>${cards}<div class="day-add-hint">${hintText}</div></div>`;
   }
 
   function addItemToDay(id, date) {

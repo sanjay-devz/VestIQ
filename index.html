@@ -247,10 +247,19 @@
         <div><div class="eyebrow">PUT A LOOK TOGETHER</div><h2>Plan an outfit</h2></div>
         <button type="button" class="dialog-close" data-close="outfit-dialog" aria-label="Close">×</button>
       </div>
-      <label>Give this look a name<input id="outfit-name" type="text" placeholder="e.g. Monday in the city" required maxlength="60"></label>
-      <label>When are you wearing it?<input id="outfit-date" type="date" required></label>
-      <div class="picker-heading"><span>CHOOSE YOUR PIECES</span><span id="picked-count">0 selected</span></div>
-      <div class="outfit-picker" id="outfit-picker"></div>
+      <div class="outfit-dialog-layout">
+        <div class="outfit-form-col">
+          <label>Give this look a name<input id="outfit-name" type="text" placeholder="e.g. Monday in the city" required maxlength="60"></label>
+          <label>When are you wearing it?<input id="outfit-date" type="date" required></label>
+          <div class="picker-heading"><span>CHOOSE YOUR PIECES</span><span id="picked-count">0 selected</span></div>
+          <div class="outfit-picker" id="outfit-picker"></div>
+        </div>
+        <div class="dummy-stage-box">
+          <span class="preview-label">2D DUMMY TRY-ON</span>
+          <div class="dummy-preview" id="outfit-dummy-preview"></div>
+          <div class="dummy-caption" id="outfit-dummy-caption">Select pieces on the left to dress the 2D dummy.</div>
+        </div>
+      </div>
       <div class="dialog-actions">
         <button type="button" class="text-button" data-close="outfit-dialog">Cancel</button>
         <button class="primary-button" type="submit">Save outfit</button>
@@ -258,13 +267,22 @@
     </form>
   </dialog>
 
-  <dialog id="day-dialog" class="app-dialog">
+  <dialog id="day-dialog" class="app-dialog day-dialog">
     <div class="dialog-head">
       <div><div class="eyebrow">YOUR DAY, YOUR WAY</div><h2 id="day-dialog-title">Plan your day</h2></div>
       <button type="button" class="dialog-close" data-close="day-dialog" aria-label="Close">×</button>
     </div>
-    <div id="day-outfits" class="day-outfits"></div>
-    <button class="primary-button full-button" id="day-add-outfit">＋ Add an outfit to this day</button>
+    <div class="day-dialog-layout">
+      <div class="dummy-stage-box">
+        <span class="preview-label">WORN ON THIS DAY</span>
+        <div class="dummy-preview" id="day-dummy-preview"></div>
+        <div class="dummy-caption" id="day-dummy-caption">No outfit planned for this day yet.</div>
+      </div>
+      <div class="day-outfits-col">
+        <div id="day-outfits" class="day-outfits"></div>
+        <button class="primary-button full-button" id="day-add-outfit">＋ Add an outfit to this day</button>
+      </div>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>

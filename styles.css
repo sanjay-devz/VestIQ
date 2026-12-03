@@ -874,9 +874,10 @@ select {
   box-shadow: 0 18px 60px #2730242a;
   color: var(--ink);
 }
+.outfit-dialog, .day-dialog { width: min(840px, calc(100% - 28px)); }
 .app-dialog::backdrop { background: #22271f55; backdrop-filter: blur(2px); }
 .app-dialog form { padding: 25px; }
-.dialog-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; }
+.dialog-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
 .dialog-head h2 { font: 600 24px var(--serif); margin: 7px 0 0; }
 .dialog-close { border: 0; background: #f3f2ed; color: #6e7168; border-radius: 50%; width: 29px; height: 29px; font: 21px var(--sans); cursor: pointer; line-height: 1; }
 .app-dialog label { display: grid; gap: 7px; margin: 13px 0; color: #62665d; font-size: 10px; font-weight: 700; }
@@ -894,9 +895,64 @@ select {
 .dialog-actions { border-top: 1px solid #efeee8; margin-top: 20px; padding-top: 15px; display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
 .text-button { border: 0; background: transparent; color: #777a71; font: 11px var(--sans); cursor: pointer; }
 
-.picker-heading { display: flex; justify-content: space-between; color: #85877e; font-size: 9px; font-weight: 700; letter-spacing: .8px; margin: 20px 0 8px; }
+.outfit-dialog-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 20px;
+  align-items: start;
+}
+.outfit-form-col { min-width: 0; }
+
+.day-dialog-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  padding: 0 25px 25px;
+  align-items: start;
+}
+.day-outfits-col { min-width: 0; display: grid; gap: 12px; }
+
+.dummy-stage-box {
+  background: #faf9f5;
+  border: 1px solid #ebe9e1;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background-image:
+    linear-gradient(to right, #efede6 1px, transparent 1px),
+    linear-gradient(to bottom, #efede6 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.dummy-stage-box .preview-label { align-self: flex-start; }
+.dummy-preview {
+  width: 210px;
+  height: 360px;
+  display: grid;
+  place-items: center;
+}
+.dummy-preview svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 12px #262c2218);
+}
+.dummy-caption {
+  font-size: 10px;
+  color: #74786e;
+  text-align: center;
+  line-height: 1.4;
+  background: #ffffffd9;
+  border: 1px solid #ebe9e0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  width: 100%;
+}
+
+.picker-heading { display: flex; justify-content: space-between; color: #85877e; font-size: 9px; font-weight: 700; letter-spacing: .8px; margin: 16px 0 8px; }
 .picker-heading span + span { font-weight: 500; letter-spacing: 0; }
-.outfit-picker { max-height: 245px; overflow: auto; border: 1px solid #eceae4; border-radius: 7px; padding: 5px; }
+.outfit-picker { max-height: 270px; overflow: auto; border: 1px solid #eceae4; border-radius: 7px; padding: 5px; }
 .picker-item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 5px; cursor: pointer; }
 .picker-item:hover { background: #f7f7f3; }
 .picker-item input { width: auto; margin: 0; accent-color: var(--green); }
@@ -906,14 +962,62 @@ select {
 .picker-meta b { font: 600 11px var(--serif); }
 .picker-meta small { font-size: 9px; color: #96978f; }
 
-.day-outfits { display: grid; gap: 9px; margin-bottom: 15px; max-height: 300px; overflow: auto; padding: 0 25px; }
+.day-outfits { display: grid; gap: 10px; max-height: 350px; overflow: auto; padding-right: 2px; }
 #day-dialog .dialog-head { padding: 25px 25px 0; }
-#day-dialog .full-button { margin: 0 25px 25px; width: calc(100% - 50px); }
-.day-outfit-row { border: 1px solid #eceae4; border-radius: 7px; padding: 11px; display: flex; align-items: center; gap: 10px; }
-.day-outfit-row .outfit-copy { flex: 1; }
-.day-outfit-row b { font: 600 13px var(--serif); }
-.day-outfit-row small { display: block; color: #999a92; font-size: 9px; margin-top: 5px; }
+.day-outfit-row {
+  border: 1px solid #eceae4;
+  background: #fff;
+  border-radius: 9px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.day-outfit-row:hover { border-color: #c5cfc0; }
+.day-outfit-row.active { border-color: var(--green); background: #f8faf6; box-shadow: inset 0 0 0 1px var(--green); }
+.day-outfit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.day-outfit-row .outfit-copy { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.day-outfit-row b { font: 600 14px var(--serif); }
+.on-dummy-badge {
+  background: #e7eee5;
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 20px;
+}
 .remove-outfit { border: 0; background: #f7eeeb; color: #a06e61; border-radius: 5px; padding: 6px 8px; font-size: 9px; cursor: pointer; }
+.remove-outfit:hover { background: #f2ded8; }
+
+.day-piece-chips { display: grid; gap: 6px; }
+.day-piece-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #faf9f5;
+  border: 1px solid #eeece5;
+  border-radius: 7px;
+  padding: 6px 8px;
+}
+.day-piece-thumb { width: 32px; height: 36px; flex-shrink: 0; display: grid; place-items: center; }
+.day-piece-thumb svg { width: 100%; height: 100%; }
+.day-piece-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.day-piece-info strong { font: 600 11px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-piece-info small { font-size: 9px; color: #8c8e85; }
+.chip-remove-btn {
+  border: 0;
+  background: transparent;
+  color: #9c8f89;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.chip-remove-btn:hover { background: #f5e5e1; color: #a54233; }
+.empty-pieces-note { color: #9a9b93; font-size: 10px; }
 .full-button { width: 100%; }
 
 .toast {
@@ -955,6 +1059,11 @@ select {
   .calendar-controls h2 { min-width: 155px; font-size: 18px; }
   .day-cell { min-height: 190px; }
   .month-grid .day-cell { min-height: 105px; }
+}
+
+@media (max-width: 760px) {
+  .outfit-dialog-layout, .day-dialog-layout { grid-template-columns: 1fr; }
+  .dummy-preview { width: 170px; height: 290px; }
 }
 
 @media (max-width: 640px) {

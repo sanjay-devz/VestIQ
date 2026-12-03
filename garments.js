@@ -1245,6 +1245,427 @@
     `;
   }
 
+  function renderDummyOutfitSvg(items = []) {
+    const uid = `dm${++svgCounter}`;
+    const defs = [];
+
+    function itemFills(item, idx) {
+      const tpl = GARMENT_TEMPLATES[item?.templateType] || GARMENT_TEMPLATES.dress;
+      const zones = resolveItemZones(item);
+      const map = {};
+      for (const z of tpl.zones) {
+        const built = buildPatternDef(`${uid}-${idx}-${z.key}`, zones[z.key]);
+        if (built.def) defs.push(built.def);
+        map[z.key] = built.fill;
+      }
+      return zoneKey => map[zoneKey] || map.primary || '#c8cac6';
+    }
+
+    function renderCustomOnDummy(item, f, idx) {
+      const cat = item.category;
+      let box = { x: 88, y: 108, w: 144, h: 170 };
+      if (cat === 'bottoms') box = { x: 96, y: 222, w: 128, h: 295 };
+      else if (cat === 'dresses') box = { x: 76, y: 106, w: 168, h: 325 };
+      else if (cat === 'shoes') box = { x: 102, y: 472, w: 116, h: 72 };
+      else if (cat === 'bags') box = { x: 232, y: 280, w: 74, h: 108 };
+
+      const maskId = `${uid}-c-${idx}`;
+      const filterId = `${uid}-cf-${idx}`;
+      defs.push(`
+        <filter id="${filterId}"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+        <mask id="${maskId}"><image href="${item.customSketch}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" preserveAspectRatio="xMidYMid meet" filter="url(#${filterId})"/></mask>
+      `);
+      return `
+        <g class="dummy-garment-layer">
+          <rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="${f('primary')}" mask="url(#${maskId})"/>
+          <image href="${item.customSketch}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" preserveAspectRatio="xMidYMid meet" style="mix-blend-mode:multiply"/>
+        </g>
+      `;
+    }
+
+    function renderFittedGarment(item, idx) {
+      const f = itemFills(item, idx);
+      if (item.customSketch) return renderCustomOnDummy(item, f, idx);
+      const t = item.templateType || 'tshirt';
+
+      // SHOES (paired left & right feet)
+      if (t === 'sneakers') {
+        return `<g class="dummy-garment-layer">
+          <path d="M119 496 Q131 502 141 496 L146 522 Q130 532 108 526 Q109 510 119 496 Z" fill="${f('primary')}"/>
+          <path d="M108 524 Q128 532 147 522 L147 535 Q128 541 107 535 Z" fill="${f('accent')}"/>
+          <path d="M113 514 Q127 518 143 512" stroke="${f('secondary')}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <path d="M201 496 Q189 502 179 496 L174 522 Q190 532 212 526 Q211 510 201 496 Z" fill="${f('primary')}"/>
+          <path d="M212 524 Q192 532 173 522 L173 535 Q192 541 213 535 Z" fill="${f('accent')}"/>
+          <path d="M207 514 Q193 518 177 512" stroke="${f('secondary')}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <g fill="none" stroke="#222520" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M119 496 Q131 502 141 496 L147 535 Q128 541 107 535 L108 524 Q109 510 119 496 Z"/>
+            <path d="M108 524 Q128 532 147 522 M122 504 h12 M121 510 h14"/>
+            <path d="M201 496 Q189 502 179 496 L173 535 Q192 541 213 535 L212 524 Q211 510 201 496 Z"/>
+            <path d="M212 524 Q192 532 173 522 M198 504 h-12 M199 510 h-14"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'boots') {
+        return `<g class="dummy-garment-layer">
+          <path d="M120 462 Q132 466 142 462 L146 522 L108 526 L114 494 Z" fill="${f('primary')}"/>
+          <rect x="122" y="470" width="12" height="22" rx="3" fill="${f('secondary')}"/>
+          <path d="M108 525 H147 V537 H108 Z" fill="${f('accent')}"/>
+          <path d="M200 462 Q188 466 178 462 L174 522 L212 526 L206 494 Z" fill="${f('primary')}"/>
+          <rect x="186" y="470" width="12" height="22" rx="3" fill="${f('secondary')}"/>
+          <path d="M173 525 H212 V537 H173 Z" fill="${f('accent')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M120 462 Q132 466 142 462 L147 537 H108 L114 494 Z"/>
+            <path d="M200 462 Q188 466 178 462 L173 537 H212 L206 494 Z"/>
+            <path d="M108 525 H147 M173 525 H212"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'heels') {
+        return `<g class="dummy-garment-layer">
+          <path d="M119 506 Q131 524 143 506 L146 534 Q128 541 110 534 Z" fill="${f('primary')}"/>
+          <path d="M122 508 Q131 521 140 508 Q137 526 125 526 Z" fill="${f('secondary')}"/>
+          <path d="M201 506 Q189 524 177 506 L174 534 Q192 541 210 534 Z" fill="${f('primary')}"/>
+          <path d="M198 508 Q189 521 180 508 Q183 526 195 526 Z" fill="${f('secondary')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M119 506 Q131 524 143 506 L146 534 Q128 541 110 534 Z"/>
+            <path d="M201 506 Q189 524 177 506 L174 534 Q192 541 210 534 Z"/>
+          </g>
+        </g>`;
+      }
+
+      // BOTTOMS
+      if (t === 'pants') {
+        return `<g class="dummy-garment-layer">
+          <path d="M117 224 Q160 230 203 224 L205 242 Q160 248 115 242 Z" fill="${f('secondary')}"/>
+          <path d="M115 242 Q160 248 205 242 L214 294 L208 506 Q188 514 171 506 L160 308 L149 506 Q132 514 112 506 L106 294 Z" fill="${f('primary')}"/>
+          <path d="M155 234 C146 228 144 238 154 238 M165 234 C174 228 176 238 166 238 M156 236 L151 256 M164 236 L169 256" stroke="${f('accent')}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <g fill="#000" fill-opacity="0.08">
+            <path d="M115 242 L125 298 L119 506 L112 506 L106 294 Z"/>
+            <path d="M205 242 L195 298 L201 506 L208 506 L214 294 Z"/>
+          </g>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M117 224 Q160 230 203 224 L214 294 L208 506 Q188 514 171 506 L160 308 L149 506 Q132 514 112 506 L106 294 Z"/>
+            <path d="M115 242 Q160 248 205 242 M116 233 Q160 239 204 233" stroke-width="1.2"/>
+            <path d="M160 245 V308" stroke-width="1.2"/>
+            <path d="M114 496 Q130 502 148 496 M172 496 Q190 502 206 496" stroke-width="1.1"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'jeans') {
+        return `<g class="dummy-garment-layer">
+          <path d="M117 224 Q160 230 203 224 L205 240 Q160 246 115 240 Z" fill="${f('secondary')}"/>
+          <path d="M115 240 Q160 246 205 240 L212 294 L204 504 H174 L160 308 L146 504 H116 L108 294 Z" fill="${f('primary')}"/>
+          <circle cx="160" cy="233" r="3" fill="${f('accent')}" stroke="#222520" stroke-width="1.1"/>
+          <g fill="#000" fill-opacity="0.08">
+            <path d="M115 240 L124 504 H116 L108 294 Z"/>
+            <path d="M205 240 L212 294 L204 504 H196 Z"/>
+          </g>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M117 224 Q160 230 203 224 L212 294 L204 504 H174 L160 308 L146 504 H116 L108 294 Z"/>
+            <path d="M115 240 Q160 246 205 240 M160 243 V308" stroke-width="1.2"/>
+            <path d="M114 244 Q128 254 132 268 M206 244 Q192 254 188 268" stroke-width="1.2"/>
+            <path d="M117 494 H145 M175 494 H203" stroke-width="1" stroke-dasharray="3 2"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'skirt') {
+        return `<g class="dummy-garment-layer">
+          <path d="M117 224 Q160 230 203 224 L205 240 Q160 246 115 240 Z" fill="${f('secondary')}"/>
+          <path d="M115 240 Q160 246 205 240 L236 420 Q160 434 84 420 Z" fill="${f('primary')}"/>
+          <path d="M86 410 Q160 424 234 410 L236 420 Q160 434 84 420 Z" fill="${f('accent')}"/>
+          <g fill="#000" fill-opacity="0.09">
+            <path d="M128 242 L106 422 L118 424 L135 243 Z"/>
+            <path d="M156 244 L152 426 L166 426 L164 244 Z"/>
+            <path d="M185 243 L202 424 L214 422 L192 242 Z"/>
+          </g>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M117 224 Q160 230 203 224 L236 420 Q160 434 84 420 Z"/>
+            <path d="M115 240 Q160 246 205 240" stroke-width="1.3"/>
+            <path d="M132 243 L112 421 M160 244 V426 M188 243 L208 421" stroke-width="1" stroke-opacity="0.65"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'shorts') {
+        return `<g class="dummy-garment-layer">
+          <path d="M117 224 Q160 230 203 224 L205 240 Q160 246 115 240 Z" fill="${f('secondary')}"/>
+          <path d="M115 240 Q160 246 205 240 L214 334 H168 L160 298 L152 334 H106 Z" fill="${f('primary')}"/>
+          <path d="M107 325 H153 L152 334 H106 Z M167 325 H213 L214 334 H168 Z" fill="${f('accent')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M117 224 Q160 230 203 224 L214 334 H168 L160 298 L152 334 H106 Z"/>
+            <path d="M115 240 Q160 246 205 240 M160 243 V298" stroke-width="1.2"/>
+          </g>
+        </g>`;
+      }
+
+      // DRESSES
+      if (t === 'dress') {
+        return `<g class="dummy-garment-layer">
+          <path d="M130 105 Q160 120 190 105 L220 116 L232 162 L208 172 L202 152 L201 226 H119 L118 152 L112 172 L88 162 L100 116 Z" fill="${f('secondary')}"/>
+          <path d="M117 238 H203 L242 422 Q160 438 78 422 Z" fill="${f('primary')}"/>
+          <path d="M118 225 H202 L203 238 H117 Z" fill="${f('accent')}"/>
+          <g fill="#000" fill-opacity="0.08">
+            <path d="M126 238 L106 424 L120 426 L136 238 Z"/>
+            <path d="M184 238 L200 426 L214 424 L194 238 Z"/>
+          </g>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M130 105 Q160 120 190 105 L220 116 L232 162 L208 172 L202 152 L201 226 L242 422 Q160 438 78 422 L119 226 L118 152 L112 172 L88 162 L100 116 Z"/>
+            <path d="M118 226 H202 M117 238 H203" stroke-width="1.4"/>
+            <path d="M136 240 L114 422 M160 240 V428 M184 240 L206 422" stroke-width="1" stroke-opacity="0.55"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'sundress') {
+        return `<g class="dummy-garment-layer">
+          <path d="M122 106 H131 V146 H122 Z M189 106 H198 V146 H189 Z" fill="${f('accent')}"/>
+          <path d="M118 142 Q160 154 202 142 L202 228 H118 Z" fill="${f('secondary')}"/>
+          <path d="M116 238 H204 L244 424 Q160 440 76 424 Z" fill="${f('primary')}"/>
+          <path d="M117 228 H203 L204 238 H116 Z" fill="${f('accent')}"/>
+          <g fill="#000" fill-opacity="0.08">
+            <path d="M130 238 L108 426 L122 428 L140 238 Z"/>
+            <path d="M180 238 L198 428 L212 426 L190 238 Z"/>
+          </g>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M122 106 H131 V143 Q160 152 189 143 V106 H198 V142 L202 142 L203 238 L244 424 Q160 440 76 424 L117 238 L118 142 L122 143 Z"/>
+            <path d="M118 228 H202 M116 238 H204 M98 326 Q160 338 222 326" stroke-width="1.3"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'wrapdress') {
+        return `<g class="dummy-garment-layer">
+          <path d="M130 105 L160 168 L190 105 L220 118 L242 222 L218 228 L204 162 L202 226 L236 422 Q160 436 84 422 L118 226 L116 162 L102 228 L78 222 L100 118 Z" fill="${f('primary')}"/>
+          <path d="M130 105 L139 107 L162 162 L160 168 L126 112 Z M190 105 L181 107 L158 162 L160 168 L194 112 Z" fill="${f('secondary')}"/>
+          <path d="M117 224 H203 V238 H117 Z M188 232 L202 234 L208 286 L196 288 L188 244 L178 278 L168 274 Z" fill="${f('accent')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M130 105 L160 168 L190 105 L220 118 L242 222 L218 228 L204 162 L202 226 L236 422 Q160 436 84 422 L118 226 L116 162 L102 228 L78 222 L100 118 Z"/>
+            <path d="M117 224 H203 M117 238 H203 M174 238 L146 424" stroke-width="1.3"/>
+            <path d="M188 232 L202 234 L208 286 L196 288 L188 244 L178 278 L168 274 Z" stroke-width="1.4"/>
+          </g>
+        </g>`;
+      }
+
+      // TOPS
+      if (t === 'tshirt') {
+        return `<g class="dummy-garment-layer">
+          <path d="M132 104 Q160 124 188 104 L222 118 L236 184 L208 194 L202 162 L203 248 Q160 256 117 248 L118 162 L112 194 L84 184 L98 118 Z" fill="${f('primary')}"/>
+          <path d="M132 104 Q160 124 188 104 L184 114 Q160 132 136 114 Z" fill="${f('secondary')}"/>
+          <path d="M84 184 L112 194 L114 186 L86 176 Z M236 184 L208 194 L206 186 L234 176 Z M117 240 Q160 248 203 240 L203 248 Q160 256 117 248 Z" fill="${f('accent')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M132 104 Q160 124 188 104 L222 118 L236 184 L208 194 L202 162 L203 248 Q160 256 117 248 L118 162 L112 194 L84 184 L98 118 Z"/>
+            <path d="M136 114 Q160 132 184 114" stroke-width="1.3"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'shirt') {
+        return `<g class="dummy-garment-layer">
+          <path d="M134 102 Q160 112 186 102 L224 116 L248 274 L228 276 L208 164 L204 256 Q160 268 116 256 L112 164 L92 276 L72 274 L96 116 Z" fill="${f('primary')}"/>
+          <path d="M154 116 H166 V260 H154 Z" fill="${f('accent')}"/>
+          <path d="M136 98 Q160 105 184 98 L194 114 L176 132 L160 118 L144 132 L126 114 Z" fill="${f('secondary')}"/>
+          <path d="M72 274 L92 276 L91 286 L71 284 Z M248 274 L228 276 L229 286 L249 284 Z" fill="${f('secondary')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M136 98 Q160 105 184 98 L224 116 L249 284 L229 286 L228 276 L208 164 L204 256 Q160 268 116 256 L112 164 L92 276 L91 286 L71 284 L96 116 Z"/>
+            <path d="M136 98 L126 114 L144 132 L160 118 L176 132 L194 114 L184 98" stroke-width="1.5"/>
+            <path d="M154 118 V260 M166 118 V260" stroke-width="1.1"/>
+            <path d="M72 274 L92 276 M248 274 L228 276" stroke-width="1.3"/>
+            ${[132, 162, 192, 222, 248].map(y => `<circle cx="160" cy="${y}" r="2.4" fill="#f7f5f0" stroke="#222520" stroke-width="1.1"/>`).join('')}
+          </g>
+        </g>`;
+      }
+      if (t === 'blouse') {
+        return `<g class="dummy-garment-layer">
+          <path d="M134 104 L160 140 L186 104 L224 118 L248 264 L224 268 L208 164 L203 248 Q160 258 117 248 L112 164 L96 268 L72 264 L96 118 Z" fill="${f('primary')}"/>
+          <path d="M72 264 L96 268 L94 280 L70 276 Z M248 264 L224 268 L226 280 L250 276 Z" fill="${f('secondary')}"/>
+          <path d="M160 140 L148 176 L156 178 L160 152 L164 178 L172 176 Z" fill="${f('accent')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M134 104 L160 140 L186 104 L224 118 L250 276 L226 280 L224 268 L208 164 L203 248 Q160 258 117 248 L112 164 L96 268 L94 280 L70 276 L96 118 Z"/>
+            <path d="M160 140 L148 176 L156 178 L160 152 L164 178 L172 176 Z" stroke-width="1.3"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'sweater') {
+        return `<g class="dummy-garment-layer">
+          <path d="M132 104 Q160 122 188 104 L224 118 L249 272 L226 276 L208 166 L203 242 H117 L112 166 L94 276 L71 272 L96 118 Z" fill="${f('primary')}"/>
+          <path d="M132 104 Q160 122 188 104 L183 116 Q160 132 137 116 Z" fill="${f('secondary')}"/>
+          <path d="M71 272 L94 276 L92 286 L70 282 Z M249 272 L226 276 L228 286 L250 282 Z" fill="${f('secondary')}"/>
+          <path d="M117 240 H203 V254 H117 Z" fill="${f('accent')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M132 104 Q160 122 188 104 L224 118 L250 282 L228 286 L226 276 L208 166 L203 254 H117 L112 166 L94 276 L92 286 L70 282 L96 118 Z"/>
+            <path d="M117 240 H203 M112 166 L138 112 M208 166 L182 112" stroke-width="1.2"/>
+          </g>
+        </g>`;
+      }
+
+      // OUTERWEAR
+      if (t === 'jacket') {
+        return `<g class="dummy-garment-layer">
+          <path d="M132 102 L92 118 L68 274 L94 278 L112 162 L114 260 H206 L208 162 L226 278 L252 274 L228 118 L188 102 Z" fill="${f('primary')}"/>
+          <path d="M134 98 Q160 106 186 98 L196 118 L174 138 L160 120 L146 138 L124 118 Z" fill="${f('secondary')}"/>
+          <path d="M68 274 L94 278 L93 288 L67 284 Z M252 274 L226 278 L227 288 L253 284 Z M114 248 H206 V260 H114 Z" fill="${f('secondary')}"/>
+          <rect x="122" y="156" width="26" height="26" fill="${f('accent')}"/>
+          <rect x="172" y="156" width="26" height="26" fill="${f('accent')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M134 98 Q160 106 186 98 L228 118 L253 284 L227 288 L226 278 L208 162 L206 260 H114 L112 162 L94 278 L93 288 L67 284 L92 118 Z"/>
+            <path d="M160 120 V260 M114 248 H206 M122 156 H148 V182 H122 Z M172 156 H198 V182 H172 Z" stroke-width="1.3"/>
+            <path d="M134 98 L124 118 L146 138 L160 120 L174 138 L196 118 L186 98" stroke-width="1.5"/>
+          </g>
+        </g>`;
+      }
+      if (t === 'coat') {
+        return `<g class="dummy-garment-layer">
+          <path d="M132 100 L92 116 L68 274 L94 278 L112 162 L100 412 H220 L208 162 L226 278 L252 274 L228 116 L188 100 Z" fill="${f('primary')}"/>
+          <path d="M136 96 L122 120 L140 132 L130 142 L160 174 L152 112 Z M184 96 L198 120 L180 132 L190 142 L160 174 L168 112 Z" fill="${f('secondary')}"/>
+          <path d="M108 224 H212 V238 H108 Z" fill="${f('accent')}"/>
+          <g fill="none" stroke="#222520" stroke-width="1.9" stroke-linejoin="round">
+            <path d="M136 96 Q160 102 184 96 L228 116 L252 274 L226 278 L208 162 L220 412 H100 L112 162 L94 278 L68 274 L92 116 Z"/>
+            <path d="M160 174 V412 M108 224 H212 V238 H108 Z" stroke-width="1.3"/>
+            <path d="M136 96 L122 120 L140 132 L130 142 L160 174 L190 142 L180 132 L198 120 L184 96" stroke-width="1.4"/>
+          </g>
+        </g>`;
+      }
+
+      // ACCESSORIES & BAGS
+      if (t === 'belt') {
+        return `<g class="dummy-garment-layer">
+          <rect x="116" y="225" width="88" height="13" rx="2" fill="${f('primary')}" stroke="#222520" stroke-width="1.6"/>
+          <rect x="148" y="222" width="16" height="19" rx="3" fill="${f('accent')}" stroke="#222520" stroke-width="1.6"/>
+          <rect x="136" y="224" width="6" height="15" fill="${f('secondary')}" stroke="#222520" stroke-width="1.3"/>
+        </g>`;
+      }
+      if (t === 'scarf') {
+        return `<g class="dummy-garment-layer">
+          <path d="M138 114 H156 L152 192 H134 Z M164 114 H182 L186 180 H168 Z" fill="${f('primary')}" stroke="#222520" stroke-width="1.6"/>
+          <path d="M132 94 Q160 88 188 94 Q194 112 184 122 Q160 128 136 122 Q126 112 132 94 Z" fill="${f('secondary')}" stroke="#222520" stroke-width="1.7"/>
+          <path d="M134 192 H152 V200 H134 Z M168 180 H186 V188 H168 Z" fill="${f('accent')}" stroke="#222520" stroke-width="1.2"/>
+        </g>`;
+      }
+      if (t === 'chain') {
+        return `<g class="dummy-garment-layer">
+          <path d="M142 102 C142 134 152 150 160 156 C168 150 178 134 178 102" fill="none" stroke="${f('primary')}" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="160" cy="162" r="6.5" fill="${f('secondary')}" stroke="#222520" stroke-width="1.4"/>
+          <circle cx="160" cy="162" r="3" fill="${f('accent')}"/>
+        </g>`;
+      }
+      if (t === 'watch') {
+        return `<g class="dummy-garment-layer">
+          <rect x="70" y="270" width="17" height="10" rx="2" fill="${f('primary')}" stroke="#222520" stroke-width="1.4"/>
+          <circle cx="78.5" cy="275" r="6" fill="${f('accent')}" stroke="#222520" stroke-width="1.4"/>
+          <circle cx="78.5" cy="275" r="4" fill="${f('secondary')}"/>
+        </g>`;
+      }
+      if (t === 'sunglasses') {
+        return `<g class="dummy-garment-layer">
+          <rect x="141" y="48" width="16" height="10" rx="3" fill="${f('secondary')}" stroke="${f('primary')}" stroke-width="2.4"/>
+          <rect x="163" y="48" width="16" height="10" rx="3" fill="${f('secondary')}" stroke="${f('primary')}" stroke-width="2.4"/>
+          <path d="M157 51 H163" stroke="${f('accent')}" stroke-width="2.4"/>
+        </g>`;
+      }
+      if (t === 'bag') {
+        return `<g class="dummy-garment-layer">
+          <path d="M245 316 C245 292 275 292 275 316" fill="none" stroke="${f('secondary')}" stroke-width="3.5"/>
+          <path d="M236 316 H286 L292 372 Q261 378 230 372 Z" fill="${f('primary')}" stroke="#222520" stroke-width="1.8"/>
+          <path d="M236 316 H286 L284 338 Q261 344 238 338 Z" fill="${f('secondary')}" stroke="#222520" stroke-width="1.5"/>
+          <rect x="256" y="334" width="10" height="8" rx="2" fill="${f('accent')}" stroke="#222520" stroke-width="1.2"/>
+        </g>`;
+      }
+      if (t === 'backpack') {
+        return `<g class="dummy-garment-layer">
+          <path d="M112 110 L118 192 M208 110 L202 192" stroke="${f('accent')}" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M112 110 L118 192 M208 110 L202 192" stroke="#222520" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+        </g>`;
+      }
+
+      return '';
+    }
+
+    const layerOrder = item => {
+      const cat = item.category;
+      const t = item.templateType;
+      if (t === 'backpack') return 5;
+      if (cat === 'shoes') return 10;
+      if (cat === 'bottoms') return 20;
+      if (cat === 'dresses') return 30;
+      if (cat === 'tops') return 40;
+      if (cat === 'outerwear') return 50;
+      return 60;
+    };
+
+    const sorted = [...items].filter(Boolean).sort((a, b) => layerOrder(a) - layerOrder(b));
+    const garmentsMarkup = sorted.map((item, idx) => renderFittedGarment(item, idx)).join('');
+
+    // Neutral 2D Human Dummy Silhouette (gender-neutral, symmetrical front view)
+    const dummyBody = `
+      <g class="dummy-figure">
+        <!-- Head & Neck & Full Neutral Human Body -->
+        <path d="M160 26
+                 C173 26 182 35 182 50
+                 C184 52 184 59 181 62
+                 C179 71 175 78 172 81
+                 L174 100
+                 C186 105 206 107 218 116
+                 C227 123 231 138 231 158
+                 C235 180 237 204 239 224
+                 C243 248 247 264 248 276
+                 C254 290 257 308 252 322
+                 C248 326 244 324 243 316
+                 L242 302
+                 C239 306 235 304 235 296
+                 L234 276
+                 C229 252 223 226 218 202
+                 C214 184 210 172 206 164
+                 C204 184 202 208 200 228
+                 C205 246 210 266 209 288
+                 C210 318 208 356 202 394
+                 C206 420 206 446 200 472
+                 L197 504
+                 C202 514 210 524 210 532
+                 C208 538 182 538 176 534
+                 C172 528 176 516 180 504
+                 L178 468
+                 C174 442 175 418 177 394
+                 C172 360 167 328 160 298
+                 C153 328 148 360 143 394
+                 C145 418 146 442 142 468
+                 L140 504
+                 C144 516 148 528 144 534
+                 C138 538 112 538 110 532
+                 C110 524 118 514 123 504
+                 L120 472
+                 C114 446 114 420 118 394
+                 C112 356 110 318 111 288
+                 C110 266 115 246 120 228
+                 C118 208 116 184 114 164
+                 C110 172 106 184 102 202
+                 C97 226 91 252 86 276
+                 L85 296
+                 C85 304 81 306 78 302
+                 L77 316
+                 C76 324 72 326 68 322
+                 C63 308 66 290 72 276
+                 C73 264 77 248 81 224
+                 C83 204 85 180 89 158
+                 C89 138 93 123 102 116
+                 C114 107 134 105 146 100
+                 L148 81
+                 C145 78 141 71 139 62
+                 C136 59 136 52 138 50
+                 C138 35 147 26 160 26 Z"
+              fill="#f8f6f0"
+              stroke="#222520"
+              stroke-width="2.1"
+              stroke-linejoin="round"
+              stroke-linecap="round"/>
+      </g>
+    `;
+
+    return `
+      <svg viewBox="0 0 320 560" class="dummy-svg" aria-hidden="true">
+        <defs>${defs.join('')}</defs>
+        <ellipse cx="160" cy="542" rx="68" ry="8" fill="#000" fill-opacity="0.06"/>
+        ${dummyBody}
+        ${garmentsMarkup}
+      </svg>
+    `;
+  }
+
   function processUploadedSketch(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -1314,6 +1735,7 @@
     buildDefaultZones,
     resolveItemZones,
     renderGarmentSvg,
+    renderDummyOutfitSvg,
     processUploadedSketch
   };
 })();
