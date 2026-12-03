@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f5f0" />
+  <title>Closet Companion — Wardrobe planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Closet Companion home"><span class="brand-mark">c</span><span>closet<span class="brand-light">companion</span></span></a>
+      <div class="side-label">YOUR SPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="wardrobe"><span class="nav-icon">▦</span> My wardrobe <span class="nav-count" id="nav-item-count">0</span></button>
+        <button class="nav-link" data-view="planner"><span class="nav-icon">▤</span> Outfit planner</button>
+      </nav>
+      <div class="side-divider"></div>
+      <div class="side-label">YOUR CATEGORIES</div>
+      <nav class="category-nav" id="category-nav" aria-label="Wardrobe categories"></nav>
+      <div class="sidebar-bottom"><div class="tip-card"><span class="tip-sparkle">✳</span><p>Make getting dressed the easiest part of your day.</p><span class="tip-small">A little planning goes a long way.</span></div><div class="privacy-note"><span class="privacy-dot"></span> Your wardrobe stays on this device</div></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Toggle menu">☰</button><div class="breadcrumb">YOUR SPACE <span>/</span> <b id="breadcrumb-current">MY WARDROBE</b></div><div class="topbar-actions"><button class="icon-button" id="export-button" title="Export wardrobe" aria-label="Export wardrobe">↥</button><button class="icon-button" id="import-button" title="Restore backup" aria-label="Restore backup">↧</button><input type="file" id="import-file" accept="application/json,.json" hidden><div class="avatar">S</div></div></header>
+      <section class="view active" id="wardrobe-view">
+        <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL STYLE, ORGANIZED</div><h1>Your wardrobe<span class="heading-period">.</span></h1><p class="page-subtitle">Everything you love to wear, all in one place.</p></div><button class="primary-button" id="add-item-button"><span>＋</span> Add an item</button></div>
+        <div class="stats-row"><div class="stat-card"><span class="stat-icon sage">▦</span><div><strong id="stat-total">0</strong><span>Pieces in your closet</span></div></div><div class="stat-card"><span class="stat-icon blush">✦</span><div><strong id="stat-outfits">0</strong><span>Outfits planned</span></div></div><div class="stat-card"><span class="stat-icon sand">◷</span><div><strong id="stat-next">—</strong><span>Next outfit planned</span></div></div></div>
+        <div class="section-heading"><div><h2>Pieces you love</h2><span class="section-sub" id="collection-subtitle">A little collection goes a long way.</span></div><div class="collection-controls"><div class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Find a piece..." aria-label="Search wardrobe"></div><select id="sort-select" aria-label="Sort items"><option value="recent">Recently added</option><option value="az">Name A–Z</option></select></div></div>
+        <div class="filter-row" id="filter-row"></div><div class="item-grid" id="item-grid"></div>
+      </section>
+      <section class="view" id="planner-view">
+        <div class="page-heading planner-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> A LITTLE LESS “WHAT TO WEAR?”</div><h1>Outfit planner<span class="heading-period">.</span></h1><p class="page-subtitle">Plan ahead, feel good, and make mornings your own.</p></div><button class="primary-button" id="planner-add-outfit"><span>＋</span> Plan an outfit</button></div>
+        <div class="planner-toolbar"><button class="today-button" id="today-button">Today</button><div class="calendar-controls"><button class="icon-button arrow-button" id="prev-period" aria-label="Previous period">‹</button><h2 id="calendar-title"></h2><button class="icon-button arrow-button" id="next-period" aria-label="Next period">›</button></div><div class="view-toggle"><button class="selected" data-calendar-view="week">Week</button><button data-calendar-view="month">Month</button></div></div>
+        <div class="calendar-wrap" id="calendar"></div><div class="planner-hint"><span>✳</span> Tip: drag a piece from your wardrobe onto a day to add it to that outfit. You can also tap a day and build an outfit.</div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="item-dialog" class="app-dialog"><form id="item-form"><div class="dialog-head"><div><div class="eyebrow">ADD TO YOUR COLLECTION</div><h2 id="item-dialog-title">A piece you love</h2></div><button type="button" class="dialog-close" data-close="item-dialog" aria-label="Close">×</button></div><input type="hidden" id="item-id"><label>What do you call it?<input id="item-name" type="text" placeholder="e.g. Sunday linen shirt" required maxlength="60"></label><div class="form-row"><label>Category<select id="item-category" required></select></label><label>Colour<select id="item-color"><option value="Black">Black</option><option value="White">White</option><option value="Blue">Blue</option><option value="Navy">Navy</option><option value="Green">Green</option><option value="Brown">Brown</option><option value="Beige">Beige</option><option value="Pink">Pink</option><option value="Red">Red</option><option value="Yellow">Yellow</option><option value="Grey">Grey</option><option value="Multicolour">Multicolour</option></select></label></div><label>A little note <span class="optional">OPTIONAL</span><textarea id="item-notes" rows="2" placeholder="Fit, fabric, where you wear it..." maxlength="180"></textarea></label><div class="dialog-actions"><button type="button" class="text-button" data-close="item-dialog">Cancel</button><button class="primary-button" type="submit" id="save-item">Save to wardrobe</button></div></form></dialog>
+
+  <dialog id="outfit-dialog" class="app-dialog outfit-dialog"><form id="outfit-form"><div class="dialog-head"><div><div class="eyebrow">PUT A LOOK TOGETHER</div><h2>Plan an outfit</h2></div><button type="button" class="dialog-close" data-close="outfit-dialog" aria-label="Close">×</button></div><label>Give this look a name<input id="outfit-name" type="text" placeholder="e.g. Monday in the city" required maxlength="60"></label><label>When are you wearing it?<input id="outfit-date" type="date" required></label><div class="picker-heading"><span>CHOOSE YOUR PIECES</span><span id="picked-count">0 selected</span></div><div class="outfit-picker" id="outfit-picker"></div><div class="dialog-actions"><button type="button" class="text-button" data-close="outfit-dialog">Cancel</button><button class="primary-button" type="submit">Save outfit</button></div></form></dialog>
+  <dialog id="day-dialog" class="app-dialog"><div class="dialog-head"><div><div class="eyebrow">YOUR DAY, YOUR WAY</div><h2 id="day-dialog-title">Plan your day</h2></div><button type="button" class="dialog-close" data-close="day-dialog" aria-label="Close">×</button></div><div id="day-outfits" class="day-outfits"></div><button class="primary-button full-button" id="day-add-outfit">＋ Add an outfit to this day</button></dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
