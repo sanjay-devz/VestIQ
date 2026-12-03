@@ -55,6 +55,7 @@
       zones: G.buildDefaultZones('dress'),
       activeZone: 'primary',
       applyAll: false,
+      hasCustomEdits: false,
       zoom: 1,
       showGrid: true,
       customSketch: null,
@@ -389,6 +390,7 @@
       s.zones = G.resolveItemZones(item);
       s.activeZone = 'primary';
       s.applyAll = false;
+      s.hasCustomEdits = true;
       s.customSketch = item.customSketch || null;
       s.name = item.name || '';
       s.notes = item.notes || '';
@@ -401,6 +403,7 @@
       s.zones = G.buildDefaultZones(firstTpl);
       s.activeZone = 'primary';
       s.applyAll = false;
+      s.hasCustomEdits = false;
       s.customSketch = null;
       s.name = '';
       s.notes = '';
@@ -434,15 +437,17 @@
     state.studio.templateType = tpl.id;
     state.studio.customSketch = null;
 
-    // Preserve user's chosen primary & matching zone designs across template switches
+    // Preserve user's customized fabric once they've edited; otherwise showcase template defaults
     const nextZones = G.buildDefaultZones(tpl.id);
-    tpl.zones.forEach(z => {
-      if (prevZones[z.key]) {
-        nextZones[z.key] = clone(prevZones[z.key]);
-      } else if (prevPrimary.color) {
-        nextZones[z.key] = clone(prevPrimary);
-      }
-    });
+    if (state.studio.hasCustomEdits) {
+      tpl.zones.forEach(z => {
+        if (prevZones[z.key]) {
+          nextZones[z.key] = clone(prevZones[z.key]);
+        } else if (prevPrimary.color) {
+          nextZones[z.key] = clone(prevPrimary);
+        }
+      });
+    }
     state.studio.zones = nextZones;
     if (!tpl.zones.some(z => z.key === state.studio.activeZone)) {
       state.studio.activeZone = tpl.zones[0]?.key || 'primary';
@@ -451,6 +456,7 @@
   }
 
   function updateZoneProperty(mutator) {
+    state.studio.hasCustomEdits = true;
     const tpl = getActiveTemplate();
     if (state.studio.applyAll || state.studio.customSketch) {
       tpl.zones.forEach(z => {
@@ -486,9 +492,10 @@
   }
 
   function renderStudioCategories() {
-    $('#studio-cat-tabs').innerHTML = CATEGORIES.map(c =>
-      `<button type="button" class="studio-cat-tab ${state.studio.category === c.id ? 'active' : ''}" data-studio-cat="${c.id}">${c.label}</button>`
-    ).join('');
+    $('#studio-cat-tabs').innerHTML = CATEGORIES.map(c => {
+      const count = templatesByCategory(c.id).length;
+      return `<button type="button" class="studio-cat-tab ${state.studio.category === c.id ? 'active' : ''}" data-studio-cat="${c.id}">${c.label} (${count})</button>`;
+    }).join('');
     $$('[data-studio-cat]').forEach(btn => {
       btn.addEventListener('click', () => {
         const cat = btn.dataset.studioCat;
@@ -1087,6 +1094,7 @@
     $('#studio-reset-btn').addEventListener('click', () => {
       state.studio.zones = G.buildDefaultZones(state.studio.templateType);
       state.studio.customSketch = null;
+      state.studio.hasCustomEdits = false;
       state.studio.zoom = 1;
       renderStudio();
       toast('Garment colours and patterns reset.');
