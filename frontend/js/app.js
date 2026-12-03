@@ -13,8 +13,6 @@
     { id: 'accessories', label: 'Accessories', icon: '✧' }
   ];
 
-  const PATTERN_INK_SWATCHES = ['#ffffff', '#222520', '#f4f1ea', '#2a384e', '#6f856b', '#b86250', '#cfa84d', '#dca7a7'];
-
   const DB_NAME = 'closet-companion';
   const DB_VERSION = 1;
 
@@ -26,12 +24,8 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
-  function templatesByCategory(category) {
-    return Object.values(G.GARMENT_TEMPLATES).filter(t => t.category === category);
-  }
-
   const DEFAULT_USER = { name: 'Sanjay', role: 'Personal Wardrobe', email: 'sanjay@vestiq.local' };
-  const DEFAULT_THEME = { mode: 'linen', accent: 'sage' };
+  const DEFAULT_THEME = { mode: 'linen', accent: 'sage', dummyFace: 'boy', styleMode: 'unisex' };
 
   const state = {
     items: [],
@@ -50,6 +44,7 @@
     toastTimer: null,
     studio: {
       editingId: null,
+      styleMode: 'unisex',
       category: 'dresses',
       templateType: 'dress',
       zones: G.buildDefaultZones('dress'),
@@ -168,6 +163,7 @@
   }
 
   async function saveProfileSettings() {
+    state.theme.styleMode = state.studio.styleMode;
     await saveIndexedDb();
     try {
       await fetch('/api/profile', {
@@ -180,6 +176,15 @@
     }
   }
 
+  function persist(message) {
+    return saveWorkspace()
+      .then(() => {
+        render();
+        if (message) toast(message);
+      })
+      .catch(() => toast('Could not save to this browser. Check available storage.'));
+  }
+
   function applyTheme() {
     const mode = state.theme?.mode || 'linen';
     const accent = state.theme?.accent || 'sage';
@@ -187,6 +192,31 @@
     document.documentElement.dataset.themeAccent = accent;
     $$('.theme-mode-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
     $$('.theme-accent-dot').forEach(dot => dot.classList.toggle('active', dot.dataset.accent === accent));
+    syncDummyFaceButtons();
+  }
+
+  function getDummyFace() {
+    return state.theme?.dummyFace === 'girl' ? 'girl' : 'boy';
+  }
+
+  function syncDummyFaceButtons() {
+    const face = getDummyFace();
+    $$('[data-dummy-face]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.dummyFace === face);
+    });
+  }
+
+  function setDummyFace(face) {
+    state.theme.dummyFace = face === 'girl' ? 'girl' : 'boy';
+    syncDummyFaceButtons();
+    saveProfileSettings();
+
+    if ($('#outfit-dialog').open) {
+      updatePickedCount(true);
+    }
+    if ($('#day-dialog').open) {
+      renderDayOutfits(true);
+    }
   }
 
   function renderUserProfile() {
@@ -207,15 +237,6 @@
     $('#profile-name-input').focus();
   }
 
-  function persist(message) {
-    return saveWorkspace()
-      .then(() => {
-        render();
-        if (message) toast(message);
-      })
-      .catch(() => toast('Could not save to this browser. Check available storage.'));
-  }
-
   function switchView(name) {
     $$('.view').forEach(v => v.classList.toggle('active', v.id === `${name}-view`));
     $$('.nav-link').forEach(b => b.classList.toggle('active', b.dataset.view === name));
@@ -226,9 +247,24 @@
     };
     $('#breadcrumb-current').textContent = labels[name] || 'MY WARDROBE';
     if (name === 'planner') renderCalendar();
-    if (name === 'studio') renderStudio();
+    if (name === 'studio') studio.renderStudio();
     $('.sidebar').classList.remove('open');
   }
+
+  const studio = window.createVestIQStudio({
+    G,
+    CATEGORIES,
+    state,
+    $,
+    $$,
+    safe,
+    clone,
+    toast,
+    switchView,
+    persist,
+    saveProfileSettings,
+    newId
+  });
 
   function render() {
     renderNavigation();
@@ -277,7 +313,7 @@
     return uniqueHexes.slice(0, 3).map(hex => `<span class="colour-dot" style="background:${hex}"></span>`).join('');
   }
 
-  function itemCard(item) {
+  function itemCard(item, idx) {
     const primaryHex = itemPrimaryHex(item);
     const tpl = G.GARMENT_TEMPLATES[item.templateType];
     const templateLabel = item.customSketch ? 'Custom 2D' : (tpl?.label || categoryName(item.category));
@@ -285,7 +321,7 @@
     const colorLabel = item.color || G.nearestColorName(primaryHex);
 
     return `
-      <article class="item-card" draggable="true" data-item-id="${safe(item.id)}" aria-label="${safe(item.name)}, ${categoryName(item.category)}">
+      <article class="item-card" draggable="true" data-item-id="${safe(item.id)}" style="--stagger:${Math.min(idx, 12)}" aria-label="${safe(item.name)}, ${categoryName(item.category)}">
         <div class="item-art" style="background:${primaryHex}1a" data-edit-item="${safe(item.id)}" title="Click to edit in 2D Studio">
           <span class="item-category-tag">${safe(templateLabel)}</span>
           <div class="item-card-actions">
@@ -329,11 +365,11 @@
           ${filtered ? '' : '<button class="primary-button" id="empty-add"><span>＋</span> Open 2D Dress Studio</button>'}
         </div>
       `;
-      $('#empty-add')?.addEventListener('click', () => openStudio());
+      $('#empty-add')?.addEventListener('click', () => studio.openStudio());
       return;
     }
 
-    grid.innerHTML = items.map(itemCard).join('');
+    grid.innerHTML = items.map((item, idx) => itemCard(item, idx)).join('');
 
     $$('.item-card').forEach(card => {
       card.addEventListener('dragstart', e => {
@@ -349,7 +385,7 @@
         if (e.target.closest('[data-delete-item]')) return;
         e.stopPropagation();
         const item = state.items.find(i => i.id === el.dataset.editItem);
-        if (item) openStudio(item);
+        if (item) studio.openStudio(item);
       });
     });
 
@@ -379,375 +415,13 @@
     $('#stat-next').textContent = next ? dateLabel(next.date, { month: 'short', day: 'numeric' }) : '—';
   }
 
-  /* ================== 2D DRESS & GARMENT STUDIO ================== */
+  /* ================== OUTFIT PLANNER & 2D DUMMY ================== */
 
-  function openStudio(item = null) {
-    const s = state.studio;
-    if (item) {
-      s.editingId = item.id;
-      s.category = item.category || 'dresses';
-      s.templateType = G.GARMENT_TEMPLATES[item.templateType] ? item.templateType : (templatesByCategory(s.category)[0]?.id || 'dress');
-      s.zones = G.resolveItemZones(item);
-      s.activeZone = 'primary';
-      s.applyAll = false;
-      s.hasCustomEdits = true;
-      s.customSketch = item.customSketch || null;
-      s.name = item.name || '';
-      s.notes = item.notes || '';
-    } else {
-      const preferredCategory = state.filter !== 'all' ? state.filter : 'dresses';
-      const firstTpl = templatesByCategory(preferredCategory)[0]?.id || 'dress';
-      s.editingId = null;
-      s.category = preferredCategory;
-      s.templateType = firstTpl;
-      s.zones = G.buildDefaultZones(firstTpl);
-      s.activeZone = 'primary';
-      s.applyAll = false;
-      s.hasCustomEdits = false;
-      s.customSketch = null;
-      s.name = '';
-      s.notes = '';
-    }
-    s.zoom = 1;
-    $('#studio-name').value = s.name;
-    $('#studio-notes').value = s.notes;
-    $('#apply-all-zones').checked = s.applyAll;
-    switchView('studio');
+  function animateDummySwap(containerEl) {
+    containerEl.classList.remove('dummy-animate');
+    void containerEl.offsetWidth;
+    containerEl.classList.add('dummy-animate');
   }
-
-  function getActiveTemplate() {
-    return G.GARMENT_TEMPLATES[state.studio.templateType] || G.GARMENT_TEMPLATES.dress;
-  }
-
-  function getEditableZoneSpec() {
-    const tpl = getActiveTemplate();
-    if (!state.studio.zones[state.studio.activeZone]) {
-      state.studio.activeZone = tpl.zones[0]?.key || 'primary';
-    }
-    return state.studio.zones[state.studio.activeZone];
-  }
-
-  function selectTemplate(templateId) {
-    const tpl = G.GARMENT_TEMPLATES[templateId];
-    if (!tpl) return;
-    const prevPrimary = clone(state.studio.zones.primary || {});
-    const prevZones = state.studio.zones;
-
-    state.studio.category = tpl.category;
-    state.studio.templateType = tpl.id;
-    state.studio.customSketch = null;
-
-    // Preserve user's customized fabric once they've edited; otherwise showcase template defaults
-    const nextZones = G.buildDefaultZones(tpl.id);
-    if (state.studio.hasCustomEdits) {
-      tpl.zones.forEach(z => {
-        if (prevZones[z.key]) {
-          nextZones[z.key] = clone(prevZones[z.key]);
-        } else if (prevPrimary.color) {
-          nextZones[z.key] = clone(prevPrimary);
-        }
-      });
-    }
-    state.studio.zones = nextZones;
-    if (!tpl.zones.some(z => z.key === state.studio.activeZone)) {
-      state.studio.activeZone = tpl.zones[0]?.key || 'primary';
-    }
-    renderStudio();
-  }
-
-  function updateZoneProperty(mutator) {
-    state.studio.hasCustomEdits = true;
-    const tpl = getActiveTemplate();
-    if (state.studio.applyAll || state.studio.customSketch) {
-      tpl.zones.forEach(z => {
-        if (!state.studio.zones[z.key]) {
-          state.studio.zones[z.key] = { color: z.defaultColor, pattern: 'solid', patternConfig: { ...G.DEFAULT_PATTERN_CONFIG } };
-        }
-        mutator(state.studio.zones[z.key]);
-      });
-    } else {
-      const zone = getEditableZoneSpec();
-      mutator(zone);
-    }
-    renderStudioCanvas();
-    renderStudioZonePills();
-    renderStudioInspector();
-  }
-
-  function renderStudio() {
-    const s = state.studio;
-    const isEditing = Boolean(s.editingId);
-    $('#studio-eyebrow').textContent = isEditing ? 'EDITING WARDROBE PIECE' : '2D GARMENT DESIGNER';
-    $('#studio-title').innerHTML = `${isEditing ? 'Edit in 2D' : '2D Dress Studio'}<span class="heading-period">.</span>`;
-    $('#studio-save-btn').textContent = isEditing ? 'Save changes' : 'Save to wardrobe';
-    $('#studio-top-save .btn-label').textContent = isEditing ? 'Save changes' : 'Save to wardrobe';
-    $('#studio-save-new-btn').hidden = !isEditing;
-    $('#custom-sketch-bar').hidden = !s.customSketch;
-
-    renderStudioCategories();
-    renderStudioTemplateGallery();
-    renderStudioCanvas();
-    renderStudioZonePills();
-    renderStudioInspector();
-  }
-
-  function renderStudioCategories() {
-    $('#studio-cat-tabs').innerHTML = CATEGORIES.map(c => {
-      const count = templatesByCategory(c.id).length;
-      return `<button type="button" class="studio-cat-tab ${state.studio.category === c.id ? 'active' : ''}" data-studio-cat="${c.id}">${c.label} (${count})</button>`;
-    }).join('');
-    $$('[data-studio-cat]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const cat = btn.dataset.studioCat;
-        state.studio.category = cat;
-        const first = templatesByCategory(cat)[0];
-        if (first && G.GARMENT_TEMPLATES[state.studio.templateType]?.category !== cat) {
-          selectTemplate(first.id);
-        } else {
-          renderStudioCategories();
-          renderStudioTemplateGallery();
-        }
-      });
-    });
-  }
-
-  function renderStudioTemplateGallery() {
-    const list = templatesByCategory(state.studio.category);
-    $('#template-gallery').innerHTML = list.map(t => {
-      const thumbItem = { templateType: t.id, zones: G.buildDefaultZones(t.id) };
-      const selected = !state.studio.customSketch && state.studio.templateType === t.id;
-      return `
-        <button type="button" class="template-tile ${selected ? 'selected' : ''}" data-template-id="${t.id}">
-          <div class="template-tile-thumb">${G.renderGarmentSvg(thumbItem)}</div>
-          <span>${safe(t.label)}</span>
-        </button>
-      `;
-    }).join('');
-
-    $$('[data-template-id]').forEach(btn => {
-      btn.addEventListener('click', () => selectTemplate(btn.dataset.templateId));
-    });
-  }
-
-  function renderStudioCanvas() {
-    const s = state.studio;
-    const tpl = getActiveTemplate();
-    $('#stage-template-name').textContent = s.customSketch ? 'Custom 2D Sketch' : tpl.label;
-    $('#stage-zone-hint').textContent = s.customSketch
-      ? 'Choose any colour and pattern to fill your 2D sketch'
-      : 'Click directly on any part of the garment to edit it';
-
-    const wrap = $('#studio-canvas-wrap');
-    wrap.classList.toggle('show-grid', s.showGrid);
-    $('#toggle-grid-btn').classList.toggle('active', s.showGrid);
-
-    const canvas = $('#studio-canvas');
-    canvas.style.transform = `scale(${s.zoom})`;
-    $('#zoom-level').textContent = `${Math.round(s.zoom * 100)}%`;
-
-    canvas.innerHTML = G.renderGarmentSvg(
-      {
-        templateType: s.templateType,
-        zones: s.zones,
-        customSketch: s.customSketch
-      },
-      { interactive: true, activeZone: s.activeZone }
-    );
-
-    $$('.garment-zone', canvas).forEach(el => {
-      el.classList.toggle('is-active', !s.applyAll && el.dataset.zone === s.activeZone);
-      el.addEventListener('click', () => {
-        state.studio.activeZone = el.dataset.zone;
-        state.studio.applyAll = false;
-        $('#apply-all-zones').checked = false;
-        renderStudioCanvas();
-        renderStudioZonePills();
-        renderStudioInspector();
-      });
-    });
-  }
-
-  function renderStudioZonePills() {
-    const tpl = getActiveTemplate();
-    const s = state.studio;
-    if (s.customSketch) {
-      const hex = s.zones.primary?.color || '#6f856b';
-      $('#zone-pills').innerHTML = `
-        <button type="button" class="zone-pill active" data-zone-pill="primary">
-          <span class="zone-pill-dot" style="background:${hex}"></span>Whole Sketch
-        </button>
-      `;
-      return;
-    }
-
-    $('#zone-pills').innerHTML = tpl.zones.map(z => {
-      const hex = s.zones[z.key]?.color || z.defaultColor;
-      const isActive = s.applyAll || s.activeZone === z.key;
-      return `
-        <button type="button" class="zone-pill ${isActive ? 'active' : ''}" data-zone-pill="${z.key}">
-          <span class="zone-pill-dot" style="background:${hex}"></span>${safe(z.label)}
-        </button>
-      `;
-    }).join('');
-
-    $$('[data-zone-pill]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.studio.activeZone = btn.dataset.zonePill;
-        state.studio.applyAll = false;
-        $('#apply-all-zones').checked = false;
-        renderStudioCanvas();
-        renderStudioZonePills();
-        renderStudioInspector();
-      });
-    });
-  }
-
-  function renderStudioInspector() {
-    const tpl = getActiveTemplate();
-    const zoneDef = tpl.zones.find(z => z.key === state.studio.activeZone) || tpl.zones[0];
-    const zone = getEditableZoneSpec();
-    const hex = G.normalizeColorHex(zone.color);
-    const pat = zone.pattern || 'solid';
-    const cfg = { ...G.DEFAULT_PATTERN_CONFIG, ...(zone.patternConfig || {}) };
-
-    $('#active-zone-banner').innerHTML = state.studio.applyAll || state.studio.customSketch
-      ? 'Editing: <b>Whole Garment</b>'
-      : `Editing: <b>${safe(zoneDef?.label || 'Main Fabric')}</b>`;
-
-    $('#studio-color-hex').textContent = hex.toUpperCase();
-    const colorPicker = $('#studio-color-picker');
-    if (document.activeElement !== colorPicker) colorPicker.value = hex;
-
-    $('#studio-palette').innerHTML = G.PALETTE.map(p =>
-      `<button type="button" class="swatch-btn ${p.hex.toLowerCase() === hex ? 'selected' : ''}" data-palette-hex="${p.hex}" style="--swatch:${p.hex}" title="${safe(p.name)}" aria-label="${safe(p.name)}"></button>`
-    ).join('');
-
-    $$('[data-palette-hex]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const picked = btn.dataset.paletteHex;
-        updateZoneProperty(z => { z.color = picked; });
-      });
-    });
-
-    $('#studio-pattern-label').textContent = G.PATTERN_LABELS[pat] || 'Solid';
-    $('#studio-patterns').innerHTML = G.PATTERNS.map((p, idx) => {
-      const chipHex = hex;
-      const chipInk = G.normalizeColorHex(cfg.color, '#ffffff');
-      const chipSvg = buildPatternThumbSvg(p.id, chipHex, chipInk, idx);
-      return `
-        <button type="button" class="pattern-tile ${pat === p.id ? 'selected' : ''}" data-pattern-id="${p.id}">
-          <span class="pattern-chip-preview">${chipSvg}</span>
-          <span>${safe(p.label)}</span>
-        </button>
-      `;
-    }).join('');
-
-    $$('[data-pattern-id]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const nextPat = btn.dataset.patternId;
-        updateZoneProperty(z => { z.pattern = nextPat; });
-      });
-    });
-
-    const showTweaks = pat !== 'solid';
-    $('#pattern-tweaks-block').hidden = !showTweaks;
-    if (showTweaks) {
-      const inkHex = G.normalizeColorHex(cfg.color, '#ffffff');
-      const patColorInput = $('#studio-pattern-color');
-      if (document.activeElement !== patColorInput) patColorInput.value = inkHex;
-      $('#pattern-ink-swatches').innerHTML = PATTERN_INK_SWATCHES.map(c =>
-        `<button type="button" class="ink-swatch ${c.toLowerCase() === inkHex ? 'selected' : ''}" data-ink-hex="${c}" style="--swatch:${c}" aria-label="Pattern colour ${c}"></button>`
-      ).join('');
-      $$('[data-ink-hex]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const picked = btn.dataset.inkHex;
-          updateZoneProperty(z => {
-            z.patternConfig = { ...G.DEFAULT_PATTERN_CONFIG, ...z.patternConfig, color: picked };
-          });
-        });
-      });
-
-      const scaleEl = $('#studio-pattern-scale');
-      const angleEl = $('#studio-pattern-angle');
-      const opacityEl = $('#studio-pattern-opacity');
-      if (document.activeElement !== scaleEl) scaleEl.value = cfg.scale;
-      $('#val-scale').textContent = `${Number(cfg.scale).toFixed(1)}×`;
-      if (document.activeElement !== angleEl) angleEl.value = cfg.angle;
-      $('#val-angle').textContent = `${cfg.angle}°`;
-      if (document.activeElement !== opacityEl) opacityEl.value = cfg.opacity;
-      $('#val-opacity').textContent = `${Math.round(cfg.opacity * 100)}%`;
-    }
-  }
-
-  function buildPatternThumbSvg(patId, base, ink, idx) {
-    if (patId === 'solid') {
-      return `<svg viewBox="0 0 38 22"><rect width="38" height="22" fill="${base}"/></svg>`;
-    }
-    const uid = `thumb-${idx}`;
-    const built = (() => {
-      if (patId === 'tiedye') {
-        return `<defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${base}"/><stop offset="50%" stop-color="${ink}" stop-opacity="0.75"/><stop offset="100%" stop-color="${base}"/></linearGradient></defs><rect width="38" height="22" fill="url(#${uid})"/>`;
-      }
-      let patShape = '';
-      if (patId === 'stripes') patShape = `<rect y="0" width="12" height="4" fill="${ink}" fill-opacity="0.75"/>`;
-      else if (patId === 'vstripes') patShape = `<rect x="0" width="4" height="12" fill="${ink}" fill-opacity="0.75"/>`;
-      else if (patId === 'pinstripe') patShape = `<rect x="0" width="1.5" height="12" fill="${ink}" fill-opacity="0.8"/>`;
-      else if (patId === 'checks') patShape = `<rect width="12" height="6" fill="${ink}" fill-opacity="0.45"/><rect width="6" height="12" fill="${ink}" fill-opacity="0.45"/>`;
-      else if (patId === 'plaid') patShape = `<rect y="2" width="14" height="3" fill="${ink}" fill-opacity="0.55"/><rect x="2" width="3" height="14" fill="${ink}" fill-opacity="0.55"/>`;
-      else if (patId === 'dots') patShape = `<circle cx="4" cy="4" r="2" fill="${ink}" fill-opacity="0.8"/><circle cx="10" cy="10" r="2" fill="${ink}" fill-opacity="0.8"/>`;
-      else if (patId === 'floral') patShape = `<circle cx="6" cy="4" r="1.7" fill="${ink}"/><circle cx="8" cy="6" r="1.7" fill="${ink}"/><circle cx="6" cy="8" r="1.7" fill="${ink}"/><circle cx="4" cy="6" r="1.7" fill="${ink}"/>`;
-      else if (patId === 'houndstooth') patShape = `<path d="M0 0h6v3l3-3h3v6l-3 3v3H6V9l-3 3H0V6l3-3H0z" fill="${ink}" fill-opacity="0.72"/>`;
-      else if (patId === 'chevron') patShape = `<path d="M0 9 L6 3 L12 9" fill="none" stroke="${ink}" stroke-width="2.5"/>`;
-      else if (patId === 'ribbed') patShape = `<rect width="1.8" height="12" fill="${ink}" fill-opacity="0.45"/>`;
-
-      const size = patId === 'ribbed' ? 5 : 12;
-      return `<defs><pattern id="${uid}" width="${size}" height="${size}" patternUnits="userSpaceOnUse"><rect width="${size}" height="${size}" fill="${base}"/>${patShape}</pattern></defs><rect width="38" height="22" fill="url(#${uid})"/>`;
-    })();
-    return `<svg viewBox="0 0 38 22">${built}</svg>`;
-  }
-
-  function saveStudioPiece(asCopy = false) {
-    const s = state.studio;
-    const nameInput = $('#studio-name');
-    const rawName = nameInput.value.trim();
-    const tpl = getActiveTemplate();
-    const finalName = rawName || (s.customSketch ? 'Custom 2D piece' : tpl.label);
-
-    const primaryZone = s.zones.primary || {
-      color: tpl.zones[0]?.defaultColor || '#6f856b',
-      pattern: 'solid',
-      patternConfig: { ...G.DEFAULT_PATTERN_CONFIG }
-    };
-
-    const existing = (!asCopy && s.editingId) ? state.items.find(i => i.id === s.editingId) : null;
-    const item = {
-      id: existing ? existing.id : newId(),
-      name: finalName,
-      category: s.category,
-      templateType: s.templateType,
-      color: G.nearestColorName(primaryZone.color),
-      colorHex: G.normalizeColorHex(primaryZone.color),
-      pattern: primaryZone.pattern || 'solid',
-      patternConfig: clone(primaryZone.patternConfig || G.DEFAULT_PATTERN_CONFIG),
-      zones: clone(s.zones),
-      customSketch: s.customSketch || null,
-      notes: $('#studio-notes').value.trim(),
-      createdAt: existing?.createdAt || Date.now(),
-      updatedAt: Date.now()
-    };
-
-    if (existing) {
-      state.items = state.items.map(i => (i.id === existing.id ? item : i));
-    } else {
-      state.items.push(item);
-    }
-
-    state.filter = 'all';
-    persist(existing ? 'Your 2D design changes are saved.' : 'Piece saved to your wardrobe.')
-      .then(() => switchView('wardrobe'));
-  }
-
-  /* ================== OUTFIT PLANNER ================== */
 
   function openOutfitDialog(date = todayKey(), itemIds = []) {
     $('#outfit-date').value = date;
@@ -775,16 +449,19 @@
           `;
         }).join('');
     }
-    updatePickedCount();
-    $$('#outfit-picker input').forEach(input => input.addEventListener('change', updatePickedCount));
+    syncDummyFaceButtons();
+    updatePickedCount(false);
+    $$('#outfit-picker input').forEach(input => input.addEventListener('change', () => updatePickedCount(true)));
     $('#outfit-dialog').showModal();
   }
 
-  function updatePickedCount() {
+  function updatePickedCount(animate = false) {
     const pickedIds = $$('#outfit-picker input:checked').map(i => i.value);
     const pickedItems = pickedIds.map(id => state.items.find(i => i.id === id)).filter(Boolean);
     $('#picked-count').textContent = `${pickedItems.length} selected`;
-    $('#outfit-dummy-preview').innerHTML = G.renderDummyOutfitSvg(pickedItems);
+    const preview = $('#outfit-dummy-preview');
+    preview.innerHTML = G.renderDummyOutfitSvg(pickedItems, { face: getDummyFace() });
+    if (animate) animateDummySwap(preview);
     $('#outfit-dummy-caption').textContent = pickedItems.length
       ? `Wearing: ${pickedItems.map(i => i.name).join(' · ')}`
       : 'Select pieces on the left to dress the 2D dummy.';
@@ -794,11 +471,12 @@
     state.selectedDate = date;
     state.selectedDayOutfitId = preferredOutfitId;
     $('#day-dialog-title').textContent = dateLabel(date);
-    renderDayOutfits();
+    syncDummyFaceButtons();
+    renderDayOutfits(false);
     $('#day-dialog').showModal();
   }
 
-  function renderDayOutfits() {
+  function renderDayOutfits(animateDummy = false) {
     const outfits = state.outfits.filter(o => o.date === state.selectedDate);
     let activeOutfit = outfits.find(o => o.id === state.selectedDayOutfitId) || outfits[0] || null;
     state.selectedDayOutfitId = activeOutfit?.id || null;
@@ -807,7 +485,10 @@
       ? activeOutfit.itemIds.map(id => state.items.find(i => i.id === id)).filter(Boolean)
       : [];
 
-    $('#day-dummy-preview').innerHTML = G.renderDummyOutfitSvg(activePieces);
+    const dayPreview = $('#day-dummy-preview');
+    dayPreview.innerHTML = G.renderDummyOutfitSvg(activePieces, { face: getDummyFace() });
+    if (animateDummy) animateDummySwap(dayPreview);
+
     $('#day-dummy-caption').textContent = activeOutfit
       ? (activePieces.length
           ? `${activeOutfit.name} — ${activePieces.map(i => i.name).join(' · ')}`
@@ -849,7 +530,7 @@
     $$('[data-select-outfit]').forEach(row => row.addEventListener('click', e => {
       if (e.target.closest('button')) return;
       state.selectedDayOutfitId = row.dataset.selectOutfit;
-      renderDayOutfits();
+      renderDayOutfits(true);
     }));
 
     $$('[data-remove-piece]').forEach(btn => btn.addEventListener('click', e => {
@@ -860,14 +541,14 @@
         o.id === oid ? { ...o, itemIds: o.itemIds.filter(id => id !== pid) } : o
       );
       persist('Piece removed from look.');
-      renderDayOutfits();
+      renderDayOutfits(true);
     }));
 
     $$('[data-remove-outfit]').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
       state.outfits = state.outfits.filter(o => o.id !== b.dataset.removeOutfit);
       persist('Outfit removed.');
-      renderDayOutfits();
+      renderDayOutfits(true);
     }));
   }
 
@@ -995,7 +676,10 @@
       const validIds = new Set(state.items.map(i => i.id));
       state.outfits = data.outfits.map(o => ({ ...o, itemIds: o.itemIds.filter(id => validIds.has(id)) }));
       if (data.user && typeof data.user === 'object') state.user = { ...DEFAULT_USER, ...data.user };
-      if (data.theme && typeof data.theme === 'object') state.theme = { ...DEFAULT_THEME, ...data.theme };
+      if (data.theme && typeof data.theme === 'object') {
+        state.theme = { ...DEFAULT_THEME, ...data.theme };
+        state.studio.styleMode = state.theme.styleMode || 'unisex';
+      }
       await saveWorkspace();
       applyTheme();
       renderUserProfile();
@@ -1012,113 +696,17 @@
   function bindEvents() {
     $$('.nav-link').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.view === 'studio' && !$('#studio-view').classList.contains('active')) {
-        openStudio();
+        studio.openStudio();
       } else {
         switchView(b.dataset.view);
       }
     }));
 
     $('#mobile-menu').addEventListener('click', () => $('.sidebar').classList.toggle('open'));
-    $('#add-item-button').addEventListener('click', () => openStudio());
-    $('#studio-cancel-btn').addEventListener('click', () => switchView('wardrobe'));
-    $('#studio-top-save').addEventListener('click', () => $('#studio-form').requestSubmit());
+    studio.bindStudioEvents();
 
-    $('#studio-form').addEventListener('submit', e => {
-      e.preventDefault();
-      saveStudioPiece(false);
-    });
-    $('#studio-save-new-btn').addEventListener('click', () => {
-      if (!$('#studio-name').value.trim()) {
-        $('#studio-name').focus();
-        toast('Give your copied piece a name first.');
-        return;
-      }
-      saveStudioPiece(true);
-    });
-
-    $('#studio-color-picker').addEventListener('input', e => {
-      const hex = e.target.value;
-      updateZoneProperty(z => { z.color = hex; });
-    });
-
-    $('#studio-pattern-color').addEventListener('input', e => {
-      const hex = e.target.value;
-      updateZoneProperty(z => {
-        z.patternConfig = { ...G.DEFAULT_PATTERN_CONFIG, ...z.patternConfig, color: hex };
-      });
-    });
-
-    $('#studio-pattern-scale').addEventListener('input', e => {
-      const scale = Number(e.target.value);
-      updateZoneProperty(z => {
-        z.patternConfig = { ...G.DEFAULT_PATTERN_CONFIG, ...z.patternConfig, scale };
-      });
-    });
-
-    $('#studio-pattern-angle').addEventListener('input', e => {
-      const angle = Number(e.target.value);
-      updateZoneProperty(z => {
-        z.patternConfig = { ...G.DEFAULT_PATTERN_CONFIG, ...z.patternConfig, angle };
-      });
-    });
-
-    $('#studio-pattern-opacity').addEventListener('input', e => {
-      const opacity = Number(e.target.value);
-      updateZoneProperty(z => {
-        z.patternConfig = { ...G.DEFAULT_PATTERN_CONFIG, ...z.patternConfig, opacity };
-      });
-    });
-
-    $('#apply-all-zones').addEventListener('change', e => {
-      state.studio.applyAll = e.target.checked;
-      renderStudioCanvas();
-      renderStudioZonePills();
-      renderStudioInspector();
-    });
-
-    $('#toggle-grid-btn').addEventListener('click', () => {
-      state.studio.showGrid = !state.studio.showGrid;
-      renderStudioCanvas();
-    });
-
-    $('#zoom-in-btn').addEventListener('click', () => {
-      state.studio.zoom = Math.min(1.5, Number((state.studio.zoom + 0.15).toFixed(2)));
-      renderStudioCanvas();
-    });
-
-    $('#zoom-out-btn').addEventListener('click', () => {
-      state.studio.zoom = Math.max(0.7, Number((state.studio.zoom - 0.15).toFixed(2)));
-      renderStudioCanvas();
-    });
-
-    $('#studio-reset-btn').addEventListener('click', () => {
-      state.studio.zones = G.buildDefaultZones(state.studio.templateType);
-      state.studio.customSketch = null;
-      state.studio.hasCustomEdits = false;
-      state.studio.zoom = 1;
-      renderStudio();
-      toast('Garment colours and patterns reset.');
-    });
-
-    $('#upload-sketch-btn').addEventListener('click', () => $('#sketch-file-input').click());
-    $('#sketch-file-input').addEventListener('change', async e => {
-      const file = e.target.files[0];
-      e.target.value = '';
-      if (!file) return;
-      try {
-        const dataUrl = await G.processUploadedSketch(file);
-        state.studio.customSketch = dataUrl;
-        state.studio.activeZone = 'primary';
-        renderStudio();
-        toast('2D sketch loaded! Pick a colour and pattern to fill it.');
-      } catch (err) {
-        toast(err.message || 'Could not process that sketch image.');
-      }
-    });
-
-    $('#clear-sketch-btn').addEventListener('click', () => {
-      state.studio.customSketch = null;
-      renderStudio();
+    $$('[data-dummy-face]').forEach(btn => {
+      btn.addEventListener('click', () => setDummyFace(btn.dataset.dummyFace));
     });
 
     $$('[data-close]').forEach(b => b.addEventListener('click', () => $('#' + b.dataset.close).close()));
@@ -1243,6 +831,7 @@
       // Running statically without backend server
     }
 
+    state.studio.styleMode = state.theme.styleMode || 'unisex';
     applyTheme();
     renderUserProfile();
     render();

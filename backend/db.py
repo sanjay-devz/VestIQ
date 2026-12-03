@@ -20,6 +20,8 @@ DEFAULT_USER = {
 DEFAULT_THEME = {
     "mode": "linen",
     "accent": "sage",
+    "dummyFace": "boy",
+    "styleMode": "unisex",
 }
 
 

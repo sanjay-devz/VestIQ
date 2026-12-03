@@ -787,8 +787,43 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 4px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
+}
+
+.zone-bar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.style-space-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.style-space-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 600 10px var(--sans);
+  padding: 5px 11px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, transform .15s ease;
+}
+.style-space-btn:hover { color: var(--ink); }
+.style-space-btn.active {
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 2px 6px #0000001a;
 }
 
 .zone-pills { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -803,7 +838,9 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  transition: border-color .16s, background .16s, transform .15s;
 }
+.zone-pill:hover { transform: translateY(-1px); }
 .zone-pill.active { background: var(--accent-soft); border-color: var(--green); color: var(--green); }
 .zone-pill-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #00000028; }
 
@@ -1029,7 +1066,42 @@ select {
     linear-gradient(to bottom, var(--line) 1px, transparent 1px);
   background-size: 20px 20px;
 }
-.dummy-stage-box .preview-label { align-self: flex-start; }
+.dummy-stage-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.face-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.face-toggle-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 700 9px var(--sans);
+  letter-spacing: .3px;
+  padding: 4px 10px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease;
+}
+.face-toggle-btn:hover { color: var(--ink); }
+.face-toggle-btn.active {
+  background: var(--green);
+  color: #fff;
+}
+
+.dummy-stage-box .preview-label { align-self: center; }
 .dummy-preview { width: 210px; height: 360px; display: grid; place-items: center; }
 .dummy-preview svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 12px #262c2218); }
 .dummy-caption {
@@ -1182,4 +1254,79 @@ select {
   .studio-canvas { height: 300px; }
   .calendar-wrap { overflow-x: auto; }
   .week-grid, .month-grid { min-width: 650px; }
+}
+
+/* Smooth Micro-Animations */
+@keyframes viewFadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardPopIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes dialogReveal {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pulsePop {
+  0% { filter: brightness(1); }
+  45% { filter: brightness(1.04) drop-shadow(0 10px 18px #00000020); }
+  100% { filter: brightness(1); }
+}
+
+@keyframes dummySwap {
+  from { opacity: 0.55; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.view.active {
+  animation: viewFadeSlide .26s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.item-card,
+.template-tile {
+  animation: cardPopIn .28s cubic-bezier(.22, 1, .36, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 24ms);
+}
+
+.app-dialog[open] {
+  animation: dialogReveal .22s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.studio-canvas.pulse-pop {
+  animation: pulsePop .26s ease-out;
+}
+
+.dummy-preview.dummy-animate svg {
+  animation: dummySwap .24s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.primary-button,
+.secondary-button,
+.pattern-tile,
+.nav-link,
+.cat-link,
+.filter-chip {
+  transition: transform .14s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease, color .16s ease;
+}
+
+.primary-button:active,
+.secondary-button:active,
+.template-tile:active,
+.zone-pill:active,
+.style-space-btn:active,
+.face-toggle-btn:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

@@ -14,8 +14,8 @@ wardrobe-manager/
 
 ## Features
 
-- **2D Dress & Garment Studio**: Customize 23 multi-zone 2D flat-sketch templates or upload your own 2D black-and-white sketch with custom colours, fabric patterns, scale, angle, and contrast.
-- **2D Neutral Human Dummy Try-On**: Preview complete outfits live on a neutral 2D human dummy while scheduling, and click any calendar day to view the dummy wearing all pieces scheduled for that day.
+- **2D Dress & Garment Studio**: Customize 52 multi-zone 2D flat-sketch templates or upload your own 2D black-and-white sketch with custom colours, fabric patterns, scale, angle, and contrast. Switch between **Female**, **Unisex**, and **Male** design spaces in the studio without affecting saved wardrobe items or planned outfits.
+- **2D Dummy Try-On (Boy & Girl Faces)**: Preview complete outfits live on the neutral 2D human dummy with selectable smiling **Boy** or **Girl** faces while scheduling, and click any calendar day to view the dummy wearing all pieces scheduled for that day.
 - **User Details & Live Theme Settings**: Edit your profile details and switch between Linen, Light, and Dark modes with 5 accent themes directly from the sidebar.
 - **SQLite Backend + Offline Mirror**: Persists items, outfits, user details, and theme settings to `backend/data/vestiq.db` via the Python backend, with an automatic browser IndexedDB mirror.
 

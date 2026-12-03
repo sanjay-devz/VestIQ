@@ -188,10 +188,17 @@
 
             <div class="zone-bar">
               <div class="zone-pills" id="zone-pills"></div>
-              <label class="apply-all-toggle">
-                <input type="checkbox" id="apply-all-zones">
-                <span>Apply colour &amp; pattern to whole piece</span>
-              </label>
+              <div class="zone-bar-right">
+                <div class="style-space-toggle" id="studio-style-toggle" role="group" aria-label="Studio design space">
+                  <button type="button" class="style-space-btn" data-style-mode="female">Female</button>
+                  <button type="button" class="style-space-btn active" data-style-mode="unisex">Unisex</button>
+                  <button type="button" class="style-space-btn" data-style-mode="male">Male</button>
+                </div>
+                <label class="apply-all-toggle">
+                  <input type="checkbox" id="apply-all-zones">
+                  <span>Apply colour &amp; pattern to whole piece</span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -302,7 +309,13 @@
           <div class="outfit-picker" id="outfit-picker"></div>
         </div>
         <div class="dummy-stage-box">
-          <span class="preview-label">2D DUMMY TRY-ON</span>
+          <div class="dummy-stage-head">
+            <span class="preview-label">2D DUMMY TRY-ON</span>
+            <div class="face-toggle" role="group" aria-label="Dummy face style">
+              <button type="button" class="face-toggle-btn active" data-dummy-face="boy">Boy</button>
+              <button type="button" class="face-toggle-btn" data-dummy-face="girl">Girl</button>
+            </div>
+          </div>
           <div class="dummy-preview" id="outfit-dummy-preview"></div>
           <div class="dummy-caption" id="outfit-dummy-caption">Select pieces on the left to dress the 2D dummy.</div>
         </div>
@@ -322,7 +335,13 @@
     </div>
     <div class="day-dialog-layout">
       <div class="dummy-stage-box">
-        <span class="preview-label">WORN ON THIS DAY</span>
+        <div class="dummy-stage-head">
+          <span class="preview-label">WORN ON THIS DAY</span>
+          <div class="face-toggle" role="group" aria-label="Dummy face style">
+            <button type="button" class="face-toggle-btn active" data-dummy-face="boy">Boy</button>
+            <button type="button" class="face-toggle-btn" data-dummy-face="girl">Girl</button>
+          </div>
+        </div>
         <div class="dummy-preview" id="day-dummy-preview"></div>
         <div class="dummy-caption" id="day-dummy-caption">No outfit planned for this day yet.</div>
       </div>
@@ -351,7 +370,9 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="js/garments.js?v=vestiq-1"></script>
-  <script src="js/app.js?v=vestiq-1"></script>
+  <script src="js/garments-data.js?v=vestiq-2"></script>
+  <script src="js/dummy.js?v=vestiq-2"></script>
+  <script src="js/studio.js?v=vestiq-2"></script>
+  <script src="js/app.js?v=vestiq-2"></script>
 </body>
 </html>
