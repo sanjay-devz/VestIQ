@@ -117,9 +117,18 @@
     if (show) {
       window.gsap.fromTo(
         toastEl,
-        { opacity: 0, y: 18, scale: 0.95 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: 'back.out(1.5)' }
+        { opacity: 0, xPercent: -50, y: 18, scale: 0.95 },
+        { opacity: 1, xPercent: -50, y: 0, scale: 1, duration: 0.26, ease: 'back.out(1.5)' }
       );
+    } else {
+      window.gsap.to(toastEl, {
+        opacity: 0,
+        xPercent: -50,
+        y: 12,
+        duration: 0.2,
+        ease: 'power2.in',
+        onComplete: () => window.gsap.set(toastEl, { clearProps: 'all' })
+      });
     }
   }
 

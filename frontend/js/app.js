@@ -112,11 +112,18 @@
 
   function toast(message) {
     const el = $('#toast');
+    const openDialog = document.querySelector('dialog[open]');
+    const host = openDialog || document.body;
+    if (el.parentElement !== host) host.appendChild(el);
+
     el.textContent = message;
     el.classList.add('show');
     window.VestIQAnim?.animateToast(el, true);
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    state.toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+      window.VestIQAnim?.animateToast(el, false);
+    }, 2600);
   }
 
   function openDb() {
@@ -581,7 +588,7 @@
     } else {
       picker.innerHTML = state.items
         .slice()
-        .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))
+        .sort((a, b) => (a.category || '').localeCompare(b.category || '') || (a.name || '').localeCompare(b.name || ''))
         .map(i => {
           const hex = itemPrimaryHex(i);
           return `
@@ -688,7 +695,13 @@
     $$('[data-save-collection]').forEach(btn => btn.addEventListener('click', e => {
       e.stopPropagation();
       const o = state.outfits.find(x => x.id === btn.dataset.saveCollection);
-      if (o) collections.saveMatch(o.name, o.itemIds, o.occasion || 'Casual');
+      if (o) {
+        const saved = collections.saveMatch(o.name, o.itemIds, o.occasion || 'Casual');
+        if (saved) {
+          btn.textContent = '★ Saved';
+          btn.disabled = true;
+        }
+      }
     }));
 
     $$('[data-remove-piece]').forEach(btn => btn.addEventListener('click', e => {
@@ -750,7 +763,13 @@
     $$('.day-cell').forEach(cell => {
       cell.addEventListener('click', e => {
         const card = e.target.closest('.day-outfit-card');
-        openDayDialog(cell.dataset.date, card?.dataset.outfitId || null);
+        const date = cell.dataset.date;
+        const hasOutfits = state.outfits.some(o => o.date === date);
+        if (!hasOutfits) {
+          openOutfitDialog(date);
+        } else {
+          openDayDialog(date, card?.dataset.outfitId || null);
+        }
       });
       cell.addEventListener('dragover', e => { e.preventDefault(); cell.classList.add('drag-over'); });
       cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
@@ -876,7 +895,18 @@
       btn.addEventListener('click', () => setDummyDim(btn.dataset.dummyDim));
     });
 
-    $$('[data-close]').forEach(b => b.addEventListener('click', () => $('#' + b.dataset.close).close()));
+    $$('dialog').forEach(dlg => dlg.addEventListener('close', () => {
+      const el = $('#toast');
+      if (el && el.parentElement === dlg) document.body.appendChild(el);
+      if (window.gsap) {
+        window.gsap.killTweensOf(dlg);
+        window.gsap.set(dlg, { clearProps: 'transform,opacity' });
+      }
+    }));
+
+    $$('[data-close]').forEach(b => b.addEventListener('click', () => {
+      $('#' + b.dataset.close).close();
+    }));
 
     $('#search-input').addEventListener('input', e => { state.search = e.target.value; renderItems(); });
     $('#sort-select').addEventListener('change', e => { state.sort = e.target.value; renderItems(); });
@@ -888,10 +918,22 @@
     });
 
     $('#outfit-save-collection-btn')?.addEventListener('click', () => {
+      if (!state.items.length) {
+        toast('Add pieces in the Studio first before saving a match.');
+        return;
+      }
       const ids = $$('#outfit-picker input:checked').map(i => i.value);
+      if (!ids.length) {
+        toast('Select at least one piece on the left to save to Collections.');
+        return;
+      }
       const name = $('#outfit-name').value.trim() || 'Favourite Look';
       const occasion = $('#outfit-occasion')?.value || 'Casual';
-      collections.saveMatch(name, ids, occasion);
+      const saved = collections.saveMatch(name, ids, occasion);
+      if (saved) {
+        $('#outfit-dialog').close();
+        switchView('collections');
+      }
     });
 
     $('#outfit-form').addEventListener('submit', e => {
@@ -902,7 +944,8 @@
       const date = $('#outfit-date').value;
       if (!date) { toast('Choose a date for your outfit.'); return; }
       const occasion = $('#outfit-occasion')?.value || 'Casual';
-      state.outfits.push({ id: newId(), name: $('#outfit-name').value.trim(), occasion, date, itemIds: ids });
+      const name = $('#outfit-name').value.trim() || `${occasion} Look`;
+      state.outfits.push({ id: newId(), name, occasion, date, itemIds: ids });
       $('#outfit-dialog').close();
       state.cursor = state.calendarView === 'week' ? startOfWeek(fromKey(date)) : fromKey(date);
       persist('Your outfit is on the calendar.');
