@@ -1034,8 +1034,9 @@ select {
 .day-outfit-meta { color: var(--muted); font-size: 8px; margin-top: 4px; }
 .scheduled-pieces { display: flex; margin-top: 5px; }
 .scheduled-pieces i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--surface); margin-right: -3px; }
-.day-add-hint { margin-top: 47px; text-align: center; color: var(--muted); font-size: 9px; opacity: 0; transition: opacity .15s; }
+.day-add-hint { display: block; width: 100%; min-height: 36px; margin-top: 47px; padding: 7px 4px; border: 0; border-radius: 5px; background: transparent; text-align: center; color: var(--muted); font: 9px var(--sans); opacity: .72; cursor: pointer; touch-action: manipulation; transition: opacity .15s, background .15s, color .15s; }
 .day-cell:hover .day-add-hint { opacity: 1; }
+.day-add-hint:hover, .day-add-hint:focus-visible { background: var(--accent-soft); color: var(--green); outline: none; }
 
 .month-grid .day-cell { min-height: 128px; }
 .month-grid .day-outfit-card { padding: 5px; margin: 4px 0; }

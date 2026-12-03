@@ -780,6 +780,13 @@
         if (id) addItemToDay(id, cell.dataset.date);
       });
     });
+
+    $$('[data-plan-date]').forEach(button => {
+      button.addEventListener('click', e => {
+        e.stopPropagation();
+        openOutfitDialog(button.dataset.planDate);
+      });
+    });
   }
 
   function dayCell(date, otherMonth = false) {
@@ -791,8 +798,10 @@
       const dots = pieces.slice(0, 5).map(i => `<i style="background:${itemPrimaryHex(i)}"></i>`).join('');
       return `<div class="day-outfit-card" data-date="${date}" data-outfit-id="${safe(o.id)}"><div class="day-outfit-name">${safe(o.name)}</div><div class="scheduled-pieces">${dots}</div><div class="day-outfit-meta">${pieces.length} piece${pieces.length === 1 ? '' : 's'}</div></div>`;
     }).join('');
-    const hintText = outfits.length ? '👁 tap to view on dummy' : '＋ plan a look';
-    return `<div class="day-cell ${today ? 'today' : ''} ${otherMonth ? 'other-month' : ''}" data-date="${date}"><div class="day-number">${d.getDate()}</div>${cards}<div class="day-add-hint">${hintText}</div></div>`;
+    const addAction = outfits.length
+      ? '<div class="day-add-hint">👁 tap to view on dummy</div>'
+      : `<button type="button" class="day-add-hint" data-plan-date="${date}" aria-label="Plan a look for ${safe(dateLabel(date))}">＋ Plan a look</button>`;
+    return `<div class="day-cell ${today ? 'today' : ''} ${otherMonth ? 'other-month' : ''}" data-date="${date}"><div class="day-number">${d.getDate()}</div>${cards}${addAction}</div>`;
   }
 
   function addItemToDay(id, date) {
