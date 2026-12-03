@@ -6,7 +6,16 @@
     { id: 'shoes', label: 'Shoes', icon: '◒' }, { id: 'accessories', label: 'Accessories', icon: '✧' },
     { id: 'bags', label: 'Bags', icon: '▱' }
   ];
-  const COLORS = { Black:'#444441', White:'#f4f2ed', Blue:'#718caa', Navy:'#394c69', Green:'#71856d', Brown:'#98765d', Beige:'#c9b99c', Pink:'#d39b9c', Red:'#b86158', Yellow:'#d6bc69', Grey:'#a5a7a3', Multicolour:'linear-gradient(135deg,#cc8c75,#7795a3,#d1bb73)' };
+  const COLORS = { Black:'#444441', White:'#f4f2ed', Blue:'#718caa', Navy:'#394c69', Green:'#71856d', Brown:'#98765d', Beige:'#c9b99c', Pink:'#d39b9c', Red:'#b86158', Yellow:'#d6bc69', Grey:'#a5a7a3', Multicolour:'#bd907a' };
+  const TEMPLATES = {
+    tops:[['tshirt','T-shirt'],['shirt','Shirt'],['blouse','Blouse'],['sweater','Sweater']],
+    bottoms:[['pants','Pants'],['jeans','Jeans'],['skirt','Skirt'],['shorts','Shorts']],
+    outerwear:[['jacket','Jacket'],['coat','Coat']], dresses:[['dress','Dress']],
+    shoes:[['sneakers','Sneakers'],['boots','Boots'],['heels','Heels']],
+    accessories:[['belt','Belt'],['watch','Watch'],['chain','Chain'],['scarf','Scarf'],['sunglasses','Sunglasses']],
+    bags:[['bag','Handbag'],['backpack','Backpack']]
+  };
+  const PATTERN_LABELS = { solid:'Solid',stripes:'Stripes',checks:'Checks',dots:'Polka dots',floral:'Floral',plaid:'Plaid' };
   const DB_NAME = 'closet-companion';
   const DB_VERSION = 1;
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -53,21 +62,42 @@
     $('#collection-subtitle').textContent = state.items.length ? `${state.items.length} piece${state.items.length===1?'':'s'} in your personal collection.` : 'A little collection goes a long way.';
   }
   function setFilter(filter) { state.filter = filter; renderFilters(); renderItems(); }
-  function garmentSvg(category, color) {
-    let shape;
-    if (category==='bottoms') shape='<path d="M24 12h52l-3 27-7 47H48l-2-38-4 38H23l-2-47z"/><path d="M24 18h52" fill="none" stroke="#ffffff88" stroke-width="2"/>';
-    else if (category==='dresses') shape='<path d="M38 10h24l8 16 12 10-9 10-8-6 8 40H27l8-40-8 6-9-10 12-10z"/><path d="M34 31h32" fill="none" stroke="#ffffff75" stroke-width="2"/>';
-    else if (category==='shoes') shape='<path d="M15 58c13 0 19-5 25-20h10c2 12 9 17 20 19l13 5v12H18c-5 0-8-4-8-8 0-5 2-8 5-8z"/><path d="M20 70h61" fill="none" stroke="#ffffff70" stroke-width="2"/>';
-    else if (category==='accessories') shape='<circle cx="50" cy="49" r="26" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="49" r="14" fill="none" stroke="#ffffff90" stroke-width="2"/><path d="M50 11v12m0 52v12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>';
-    else if (category==='bags') shape='<path d="M25 34h50l6 46H19z"/><path d="M36 34c0-20 28-20 28 0" fill="none" stroke="currentColor" stroke-width="6"/><path d="M26 45h48" fill="none" stroke="#ffffff70" stroke-width="2"/>';
-    else shape='<path d="M34 12 20 20 9 38l14 9 8-10-5 39h48l-5-39 8 10 14-9-11-18-14-8-5 9H39z"/><path d="M40 20c0 11 20 11 20 0" fill="none" stroke="#ffffff85" stroke-width="2"/><path d="M50 30v40" fill="none" stroke="#ffffff45" stroke-width="1.5"/>';
-    return `<svg viewBox="0 0 100 100" aria-hidden="true" style="color:${color}"><defs><linearGradient id="fabric-${category}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity=".76"/></linearGradient></defs><g fill="url(#fabric-${category})" stroke="${color}" stroke-width="1.5" stroke-linejoin="round">${shape}</g></svg>`;
+  function garmentSvg(item, preview=false) {
+    const color=COLORS[item.color]||COLORS.Grey, type=item.templateType||'tshirt';
+    const uid=preview?'preview':String(item.id||'item').replace(/[^a-z0-9_-]/gi,'');
+    const patterns={
+      solid:'',stripes:'<path d="M0 4h100M0 14h100" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>',
+      checks:'<path d="M0 0h100v5H0zM0 10h100v5H0zM0 0h5v100H0zM10 0h5v100h-5z" fill="#fff" fill-opacity=".52"/>',
+      dots:'<circle cx="4" cy="4" r="2.1" fill="#fff" fill-opacity=".65"/><circle cx="14" cy="14" r="2.1" fill="#fff" fill-opacity=".65"/>',
+      floral:'<path d="M5 5c-5-4-6 3 0 4 6-1 5-8 0-4zm10 10c-5-4-6 3 0 4 6-1 5-8 0-4z" fill="#fff" fill-opacity=".68"/>',
+      plaid:'<path d="M0 4h100M0 12h100M4 0v100M12 0v100" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>'
+    };
+    let shape='';
+    if(type==='pants'||type==='jeans') shape='<path d="M24 10h52l-3 28-7 51H48l-2-39-4 39H23l-2-51z"/><path d="M24 17h52M50 18v15m-7-15v7m13-7v7" fill="none" stroke="#fff" stroke-opacity=".68" stroke-width="2"/><path d="M46 39v16" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>';
+    else if(type==='skirt') shape='<path d="M34 12h32l15 75H19z"/><path d="M34 19h32M30 40h40" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="2"/>';
+    else if(type==='shorts') shape='<path d="M24 13h52l-3 27-5 42H49l-2-29-4 29H27l-6-42z"/><path d="M24 20h52M47 20v32" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2"/>';
+    else if(type==='dress') shape='<path d="M38 9h24l8 17 12 10-9 10-8-6 8 42H27l8-42-8 6-9-10 12-10z"/><path d="M34 30h32" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>';
+    else if(type==='jacket'||type==='coat') shape=type==='coat'?'<path d="M35 8h30l10 13 9 14-10 7-7-9 4 58H29l4-58-7 9-10-7 9-14z"/><path d="m38 10 12 17 12-17M50 27v58m-9-41 9 9 9-9" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>':'<path d="M36 10h28l10 9 12 18-12 8-7-10 4 47H29l4-47-7 10-12-8 12-18z"/><path d="m39 11 11 16 11-16M50 27v54m-8-39 8 8 8-8" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>';
+    else if(type==='boots') shape='<path d="M34 10h25v42c0 8 9 10 20 14l7 7v10H25v-9l9-8z"/><path d="M34 52h25M27 76h57" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>';
+    else if(type==='heels') shape='<path d="M19 62c14 0 22-5 29-22h10c2 10 7 16 19 20l8 8v8H18c-5 0-8-4-8-8s3-6 9-6z"/><path d="M65 67h8l3 16h-8zM18 76h67" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>';
+    else if(type==='sneakers') shape='<path d="M15 58c13 0 19-5 25-20h10c2 12 9 17 20 19l13 5v12H18c-5 0-8-4-8-8 0-5 2-8 5-8z"/><path d="M20 70h61M48 50l7 5m-12-2 7 5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>';
+    else if(type==='belt') shape='<path d="M8 39h84v22H8z"/><rect x="39" y="34" width="22" height="32" rx="4" fill="none" stroke="#fff" stroke-width="4"/><path d="M67 48h15" stroke="#fff" stroke-width="3"/>';
+    else if(type==='watch') shape='<path d="M42 5h16l5 25H37zM37 68h26l-5 27H42z"/><circle cx="50" cy="49" r="24"/><circle cx="50" cy="49" r="17" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2"/><path d="M50 35v15l10 6" fill="none" stroke="#fff" stroke-width="2"/>';
+    else if(type==='chain') shape='<path d="M26 23c0 30 9 51 24 63 15-12 24-33 24-63" fill="none" stroke="currentColor" stroke-width="6"/><path d="M50 82v11m-7-4h14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>';
+    else if(type==='scarf') shape='<path d="M25 10h50l-9 80-17-18-17 18z"/><path d="M31 20h38" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>';
+    else if(type==='sunglasses') shape='<path d="M10 37h13l4 5 4-5h18v20c-1 13-27 15-30 0l-2-10h-7zm80 0H77l-4 5-4-5H51v20c1 13 27 15 30 0l2-10h7zM46 43h8"/><path d="M16 43h24v12c-1 8-17 9-19 0zm44 0h24l-5 12c-2 8-18 7-19 0z" fill="#fff" fill-opacity=".28"/>';
+    else if(type==='bag'||type==='backpack') shape=type==='backpack'?'<path d="M27 30h46l8 56H19z"/><path d="M36 31c0-24 28-24 28 0M29 48h42v22H29z" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/>':'<path d="M22 34h56l7 51H15z"/><path d="M34 34c0-25 32-25 32 0M24 48h52" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/>';
+    else shape=type==='shirt'?'<path d="M34 12 20 20 9 38l14 9 8-10-5 39h48l-5-39 8 10 14-9-11-18-14-8-5 9H39z"/><path d="m39 12 11 14 11-14m-11 14v59m-4-50 4 5 4-5m-4 15 4 5 4-5" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>':type==='blouse'?'<path d="M34 12 20 20 9 38l14 9 8-10-5 39h48l-5-39 8 10 14-9-11-18-14-8-5 9H39z"/><path d="m39 12 11 16 11-16m-11 16v50" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>':type==='sweater'?'<path d="M34 12 20 20 9 38l14 9 8-10-5 39h48l-5-39 8 10 14-9-11-18-14-8-5 9H39z"/><path d="M40 20c0 11 20 11 20 0M25 71h50M14 37l10 7m52 0 10-7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3"/>':'<path d="M34 12 20 20 9 38l14 9 8-10-5 39h48l-5-39 8 10 14-9-11-18-14-8-5 9H39z"/><path d="M40 20c0 11 20 11 20 0M50 30v40" fill="none" stroke="#fff" stroke-opacity=".78" stroke-width="2"/>';
+    const pat=item.pattern||'solid';
+    return `<svg viewBox="0 0 100 100" aria-hidden="true" style="color:${color}"><defs><pattern id="cloth-${uid}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${color}"/>${patterns[pat]||''}</pattern></defs><g fill="url(#cloth-${uid})" stroke="${color}" stroke-width="1.5" stroke-linejoin="round">${shape}</g></svg>`;
   }
   function itemCard(item) {
     const color = COLORS[item.color] || COLORS.Grey;
+    const templateLabel=(TEMPLATES[item.category]||[]).find(t=>t[0]===item.templateType)?.[1]||categoryName(item.category);
+    const patternLabel=PATTERN_LABELS[item.pattern||'solid'];
     return `<article class="item-card" draggable="true" data-item-id="${safe(item.id)}" aria-label="${safe(item.name)}, ${categoryName(item.category)}">
-      <div class="item-art" style="background:${color}22"><span class="item-category-tag">${safe(categoryName(item.category))}</span><button class="item-more" data-item-action="${safe(item.id)}" aria-label="Edit or remove ${safe(item.name)}">···</button><div class="art-swatch">${garmentSvg(item.category,color)}</div></div>
-      <div class="item-meta"><div class="item-name">${safe(item.name)}</div><div class="item-detail"><span class="colour-dot" style="background:${color}"></span>${safe(item.color)}${item.notes?`<span>·</span>${safe(item.notes)}`:''}</div></div></article>`;
+      <div class="item-art" style="background:${color}22"><span class="item-category-tag">${safe(templateLabel)}</span><button class="item-more" data-item-action="${safe(item.id)}" aria-label="Edit or remove ${safe(item.name)}">···</button><div class="art-swatch">${garmentSvg(item)}</div></div>
+      <div class="item-meta"><div class="item-name">${safe(item.name)}</div><div class="item-detail"><span class="colour-dot" style="background:${color}"></span>${safe(item.color)}<span>·</span>${safe(patternLabel)}${item.notes?`<span>·</span>${safe(item.notes)}`:''}</div></div></article>`;
   }
   function renderItems() {
     const query = state.search.trim().toLowerCase();
@@ -98,9 +128,23 @@
     if(name==='planner') renderCalendar();
     $('.sidebar').classList.remove('open');
   }
+  function updateTemplateChoices(preferred) {
+    const category=$('#item-category').value;const choices=TEMPLATES[category]||[];
+    $('#item-template').innerHTML=choices.map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
+    $('#item-template').value=choices.some(t=>t[0]===preferred)?preferred:choices[0]?.[0]||'tshirt';
+    updateGarmentPreview();
+  }
+  function updateGarmentPreview() {
+    const item={id:'preview',category:$('#item-category').value,templateType:$('#item-template').value,color:$('#item-color').value,pattern:$('#item-pattern').value};
+    $('#template-preview').innerHTML=garmentSvg(item,true);
+    const label=(TEMPLATES[item.category]||[]).find(t=>t[0]===item.templateType)?.[1]||'Item';
+    $('#preview-caption').textContent=`${label} · ${PATTERN_LABELS[item.pattern]}`;
+    $$('.color-choice').forEach(b=>b.classList.toggle('selected',b.dataset.color===$('#item-color').value));
+  }
   function openItemDialog(item=null) {
     const dialog=$('#item-dialog'); $('#item-dialog-title').textContent=item?'Edit your piece':'A piece you love';
-    $('#item-id').value=item?.id||''; $('#item-name').value=item?.name||''; $('#item-category').value=item?.category||'tops'; $('#item-color').value=item?.color||'Black'; $('#item-notes').value=item?.notes||'';
+    $('#item-id').value=item?.id||''; $('#item-name').value=item?.name||''; $('#item-category').value=item?.category||'tops'; $('#item-color').value=item?.color||'Black'; $('#item-pattern').value=item?.pattern||'solid'; $('#item-notes').value=item?.notes||'';
+    updateTemplateChoices(item?.templateType);updateGarmentPreview();
     $('#save-item').textContent=item?'Save changes':'Save to wardrobe'; dialog.showModal(); $('#item-name').focus();
   }
   function editOrDelete(id) {
@@ -189,8 +233,13 @@
     $('#mobile-menu').addEventListener('click',()=>$('.sidebar').classList.toggle('open'));
     $('#add-item-button').addEventListener('click',()=>openItemDialog());
     $('#item-category').innerHTML=CATEGORIES.map(c=>`<option value="${c.id}">${c.label}</option>`).join('');
+    $('#color-palette').innerHTML=Object.entries(COLORS).map(([name,color])=>`<button type="button" class="color-choice" data-color="${name}" aria-label="${name}" title="${name}" style="--swatch:${color}"></button>`).join('');
+    updateTemplateChoices();
+    $('#item-category').addEventListener('change',()=>updateTemplateChoices());
+    ['#item-template','#item-color','#item-pattern'].forEach(selector=>$(selector).addEventListener('change',updateGarmentPreview));
+    $('#color-palette').addEventListener('click',e=>{const choice=e.target.closest('.color-choice');if(!choice)return;$('#item-color').value=choice.dataset.color;updateGarmentPreview();});
     $$('[data-close]').forEach(b=>b.addEventListener('click',()=>$('#'+b.dataset.close).close()));
-    $('#item-form').addEventListener('submit',e=>{e.preventDefault();const id=$('#item-id').value;const current=state.items.find(i=>i.id===id);const item={id:id||crypto.randomUUID(),name:$('#item-name').value.trim(),category:$('#item-category').value,color:$('#item-color').value,notes:$('#item-notes').value.trim(),createdAt:current?.createdAt||Date.now()};if(current)state.items=state.items.map(i=>i.id===id?item:i);else state.items.push(item);$('#item-dialog').close();persist(current?'Your changes are saved.':'A new favourite, added to your wardrobe.');});
+    $('#item-form').addEventListener('submit',e=>{e.preventDefault();const id=$('#item-id').value;const current=state.items.find(i=>i.id===id);const item={id:id||crypto.randomUUID(),name:$('#item-name').value.trim(),category:$('#item-category').value,templateType:$('#item-template').value,color:$('#item-color').value,pattern:$('#item-pattern').value,notes:$('#item-notes').value.trim(),createdAt:current?.createdAt||Date.now()};if(current)state.items=state.items.map(i=>i.id===id?item:i);else state.items.push(item);$('#item-dialog').close();persist(current?'Your changes are saved.':'A new favourite, added to your wardrobe.');});
     $('#search-input').addEventListener('input',e=>{state.search=e.target.value;renderItems();});
     $('#sort-select').addEventListener('change',e=>{state.sort=e.target.value;renderItems();});
     $('#planner-add-outfit').addEventListener('click',()=>openOutfitDialog());
