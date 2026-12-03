@@ -20,6 +20,7 @@
   const DB_VERSION = 1;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const newId = () => globalThis.crypto?.randomUUID?.() || `item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const state = { items: [], outfits: [], db: null, filter: 'all', search: '', sort: 'recent', calendarView: 'week', cursor: startOfWeek(new Date()), selectedDate: null, toastTimer: null };
 
   function startOfWeek(date) { const d = new Date(date); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
@@ -204,7 +205,7 @@
   function addItemToDay(id,date) {
     const item=state.items.find(i=>i.id===id);if(!item)return;
     let outfit=state.outfits.find(o=>o.date===date);
-    if(!outfit){outfit={id:crypto.randomUUID(),name:'Outfit of the day',date,itemIds:[]};state.outfits.push(outfit);}
+    if(!outfit){outfit={id:newId(),name:'Outfit of the day',date,itemIds:[]};state.outfits.push(outfit);}
     if(!outfit.itemIds.includes(id))outfit.itemIds.push(id);
     persist(`${item.name} added to ${dateLabel(date,{month:'short',day:'numeric'})}.`);
   }
@@ -239,12 +240,12 @@
     ['#item-template','#item-color','#item-pattern'].forEach(selector=>$(selector).addEventListener('change',updateGarmentPreview));
     $('#color-palette').addEventListener('click',e=>{const choice=e.target.closest('.color-choice');if(!choice)return;$('#item-color').value=choice.dataset.color;updateGarmentPreview();});
     $$('[data-close]').forEach(b=>b.addEventListener('click',()=>$('#'+b.dataset.close).close()));
-    $('#item-form').addEventListener('submit',e=>{e.preventDefault();const id=$('#item-id').value;const current=state.items.find(i=>i.id===id);const item={id:id||crypto.randomUUID(),name:$('#item-name').value.trim(),category:$('#item-category').value,templateType:$('#item-template').value,color:$('#item-color').value,pattern:$('#item-pattern').value,notes:$('#item-notes').value.trim(),createdAt:current?.createdAt||Date.now()};if(current)state.items=state.items.map(i=>i.id===id?item:i);else state.items.push(item);$('#item-dialog').close();persist(current?'Your changes are saved.':'A new favourite, added to your wardrobe.');});
+    $('#item-form').addEventListener('submit',e=>{e.preventDefault();const id=$('#item-id').value;const current=state.items.find(i=>i.id===id);const item={id:id||newId(),name:$('#item-name').value.trim(),category:$('#item-category').value,templateType:$('#item-template').value,color:$('#item-color').value,pattern:$('#item-pattern').value,notes:$('#item-notes').value.trim(),createdAt:current?.createdAt||Date.now()};if(current)state.items=state.items.map(i=>i.id===id?item:i);else state.items.push(item);$('#item-dialog').close();persist(current?'Your changes are saved.':'A new favourite, added to your wardrobe.');});
     $('#search-input').addEventListener('input',e=>{state.search=e.target.value;renderItems();});
     $('#sort-select').addEventListener('change',e=>{state.sort=e.target.value;renderItems();});
     $('#planner-add-outfit').addEventListener('click',()=>openOutfitDialog());
     $('#day-add-outfit').addEventListener('click',()=>{const date=state.selectedDate;$('#day-dialog').close();openOutfitDialog(date);});
-    $('#outfit-form').addEventListener('submit',e=>{e.preventDefault();if(!state.items.length){toast('Add a few pieces to your wardrobe first.');return;}const ids=$$('#outfit-picker input:checked').map(i=>i.value);if(!ids.length){toast('Choose at least one piece for this outfit.');return;}const date=$('#outfit-date').value;if(!date){toast('Choose a date for your outfit.');return;}state.outfits.push({id:crypto.randomUUID(),name:$('#outfit-name').value.trim(),date,itemIds:ids});$('#outfit-dialog').close();state.cursor=state.calendarView==='week'?startOfWeek(fromKey(date)):fromKey(date);persist('Your outfit is on the calendar.');switchView('planner');});
+    $('#outfit-form').addEventListener('submit',e=>{e.preventDefault();if(!state.items.length){toast('Add a few pieces to your wardrobe first.');return;}const ids=$$('#outfit-picker input:checked').map(i=>i.value);if(!ids.length){toast('Choose at least one piece for this outfit.');return;}const date=$('#outfit-date').value;if(!date){toast('Choose a date for your outfit.');return;}state.outfits.push({id:newId(),name:$('#outfit-name').value.trim(),date,itemIds:ids});$('#outfit-dialog').close();state.cursor=state.calendarView==='week'?startOfWeek(fromKey(date)):fromKey(date);persist('Your outfit is on the calendar.');switchView('planner');});
     $('#today-button').addEventListener('click',()=>{state.cursor=state.calendarView==='week'?startOfWeek(new Date()):new Date();renderCalendar();});
     $('#prev-period').addEventListener('click',()=>movePeriod(-1));$('#next-period').addEventListener('click',()=>movePeriod(1));
     $$('.view-toggle button').forEach(b=>b.addEventListener('click',()=>{state.calendarView=b.dataset.calendarView;$$('.view-toggle button').forEach(x=>x.classList.toggle('selected',x===b));state.cursor=state.calendarView==='week'?startOfWeek(state.cursor):new Date(state.cursor.getFullYear(),state.cursor.getMonth(),1,12);renderCalendar();}));

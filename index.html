@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=garment-templates-1" />
 </head>
 <body>
   <div class="app-shell">
@@ -52,6 +52,6 @@
   <dialog id="outfit-dialog" class="app-dialog outfit-dialog"><form id="outfit-form"><div class="dialog-head"><div><div class="eyebrow">PUT A LOOK TOGETHER</div><h2>Plan an outfit</h2></div><button type="button" class="dialog-close" data-close="outfit-dialog" aria-label="Close">×</button></div><label>Give this look a name<input id="outfit-name" type="text" placeholder="e.g. Monday in the city" required maxlength="60"></label><label>When are you wearing it?<input id="outfit-date" type="date" required></label><div class="picker-heading"><span>CHOOSE YOUR PIECES</span><span id="picked-count">0 selected</span></div><div class="outfit-picker" id="outfit-picker"></div><div class="dialog-actions"><button type="button" class="text-button" data-close="outfit-dialog">Cancel</button><button class="primary-button" type="submit">Save outfit</button></div></form></dialog>
   <dialog id="day-dialog" class="app-dialog"><div class="dialog-head"><div><div class="eyebrow">YOUR DAY, YOUR WAY</div><h2 id="day-dialog-title">Plan your day</h2></div><button type="button" class="dialog-close" data-close="day-dialog" aria-label="Close">×</button></div><div id="day-outfits" class="day-outfits"></div><button class="primary-button full-button" id="day-add-outfit">＋ Add an outfit to this day</button></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script src="app.js"></script>
+  <script src="app.js?v=garment-templates-1"></script>
 </body>
 </html>
