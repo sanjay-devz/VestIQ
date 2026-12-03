@@ -1,23 +1,34 @@
-# Closet Companion
+# VestIQ — Wardrobe Manager
 
-A local-first 2D garment studio, wardrobe catalogue, and outfit planner built with HTML, CSS, and browser JavaScript. Wardrobe pieces and planned outfits are saved to IndexedDB in the current browser profile. There are no accounts or remote data services.
+A 2D garment design studio, wardrobe catalogue, and 2D dummy outfit planner built with a separated `frontend/`, `backend/`, and `assets/` architecture.
+
+## Project Structure
+
+```text
+wardrobe-manager/
+├── assets/         # Circular VestIQ logo & visual brand assets
+├── backend/        # Python HTTP REST API & SQLite persistence (db.py, server.py)
+├── frontend/       # HTML, CSS, 2D garment/dummy engine & client app
+└── README.md
+```
 
 ## Features
 
-- **2D Dress & Garment Studio**: Choose from 2D technical flat-sketch garment templates (dresses, shirts, t-shirts, blouses, sweaters, sweatpants, jeans, skirts, shorts, jackets, coats, sneakers, boots, heels, bags, and accessories) or upload your own 2D black-and-white line sketch.
-- **Per-Part 2D Customization**: Click directly on garment zones (such as bodice, skirt, collar & cuffs, waistband, drawstring, or sneaker sole & stripe) to customize each part's colour, fabric pattern, pattern ink colour, scale, angle, and contrast.
-- **Wardrobe Storage & 2D Dummy Outfit Planner**: Store customized 2D pieces in your local IndexedDB wardrobe, edit them again in 2D anytime, try full costumes live on a neutral 2D human dummy while scheduling outfits, and press any calendar day to see the dummy wearing all selected pieces for that day.
+- **2D Dress & Garment Studio**: Customize 23 multi-zone 2D flat-sketch templates or upload your own 2D black-and-white sketch with custom colours, fabric patterns, scale, angle, and contrast.
+- **2D Neutral Human Dummy Try-On**: Preview complete outfits live on a neutral 2D human dummy while scheduling, and click any calendar day to view the dummy wearing all pieces scheduled for that day.
+- **User Details & Live Theme Settings**: Edit your profile details and switch between Linen, Light, and Dark modes with 5 accent themes directly from the sidebar.
+- **SQLite Backend + Offline Mirror**: Persists items, outfits, user details, and theme settings to `backend/data/vestiq.db` via the Python backend, with an automatic browser IndexedDB mirror.
 
 ## Run locally
 
-From this folder, start Python's static file server:
+From this folder, start the VestIQ server:
 
 ```sh
-python3 -m http.server 8000
+python3 backend/server.py --port 8000
 ```
 
-Then open <http://localhost:8000>. The server only serves the app files; wardrobe data stays in the browser.
+Then open <http://localhost:8000>.
 
 ## Backups
 
-Use the up-arrow button in the top bar to download a JSON backup. Use the down-arrow button to restore a backup. Restoring replaces the wardrobe currently saved in that browser.
+Use the up-arrow button in the top bar to download a JSON backup. Use the down-arrow button to restore a backup.
