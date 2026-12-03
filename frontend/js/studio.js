@@ -202,6 +202,7 @@
       $$('[data-template-id]').forEach(btn => {
         btn.addEventListener('click', () => selectTemplate(btn.dataset.templateId));
       });
+      window.VestIQAnim?.animateCardsStagger($('#template-gallery'), '.template-tile');
     }
 
     function renderStudioCanvas(animateChange = false) {
@@ -242,6 +243,7 @@
       } else {
         canvas.innerHTML = svgMarkup;
         if (animateChange) {
+          window.VestIQAnim?.animateStudioPulse(canvas);
           canvas.classList.remove('pulse-pop');
           void canvas.offsetWidth;
           canvas.classList.add('pulse-pop');

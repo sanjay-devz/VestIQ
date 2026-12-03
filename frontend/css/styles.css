@@ -1441,6 +1441,7 @@ select {
   min-height: 290px;
 }
 .stage3d-scene.is-grabbing { cursor: grabbing; }
+.stage3d-webgl-host canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
 
 .stage3d-rig {
   position: relative;

@@ -54,7 +54,9 @@
       $('#reuse-collection-preview').innerHTML = G.renderDummyOutfitSvg(pieces, {
         face: ctx.getDummyFace()
       });
-      $('#reuse-collection-dialog').showModal();
+      const dlg = $('#reuse-collection-dialog');
+      dlg.showModal();
+      window.VestIQAnim?.animateModalOpen(dlg);
     }
 
     function renderCollections() {
@@ -80,6 +82,34 @@
       const list = state.collections.filter(c =>
         state.collectionFilter === 'All' || (c.occasion || 'Casual') === state.collectionFilter
       );
+      const face = ctx.getDummyFace();
+
+      const handleDeleteCol = col => {
+        if (!window.confirm(`Remove “${col.name}” from Collections? Your wardrobe clothes stay safe.`)) return;
+        state.collections = state.collections.filter(c => c.id !== col.id);
+        persist('Removed from Collections.');
+        renderCollections();
+      };
+
+      if (window.VestIQReact?.hasReact()) {
+        const mounted = window.VestIQReact.renderCollectionsGridReact(grid, {
+          collections: list,
+          hasAnyCollections: state.collections.length > 0,
+          G,
+          face,
+          getCollectionPieces,
+          onReuse: openReuseDialog,
+          onQuickView3D: (col, pieces) => ctx.open3DShowcase({
+            title: col.name,
+            subtitle: `${col.occasion || 'Saved'} Match`,
+            items: pieces,
+            isDummy: true
+          }),
+          onDelete: handleDeleteCol,
+          onCreateNew: () => ctx.openOutfitDialog()
+        });
+        if (mounted) return;
+      }
 
       if (!list.length) {
         const hasAny = state.collections.length > 0;

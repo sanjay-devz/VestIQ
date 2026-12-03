@@ -114,6 +114,7 @@
     const el = $('#toast');
     el.textContent = message;
     el.classList.add('show');
+    window.VestIQAnim?.animateToast(el, true);
     clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
@@ -262,7 +263,9 @@
     $('#profile-name-input').value = state.user?.name || '';
     $('#profile-role-input').value = state.user?.role || '';
     $('#profile-email-input').value = state.user?.email || '';
-    $('#profile-dialog').showModal();
+    const dlg = $('#profile-dialog');
+    dlg.showModal();
+    window.VestIQAnim?.animateModalOpen(dlg);
     $('#profile-name-input').focus();
   }
 
@@ -307,7 +310,9 @@
       };
     }
 
-    $('#quickview-dialog').showModal();
+    const qvDlg = $('#quickview-dialog');
+    qvDlg.showModal();
+    window.VestIQAnim?.animateModalOpen(qvDlg);
   }
 
   function switchView(name) {
@@ -323,6 +328,8 @@
     if (name === 'planner') renderCalendar();
     if (name === 'studio') studio.renderStudio();
     if (name === 'collections') collections.renderCollections();
+    const activeView = $(`#${name}-view`);
+    window.VestIQAnim?.animateViewEnter(activeView);
     $('.sidebar').classList.remove('open');
   }
 
@@ -444,6 +451,26 @@
     else items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
     const grid = $('#item-grid');
+    if (window.VestIQReact?.hasReact()) {
+      const mounted = window.VestIQReact.renderWardrobeGridReact(grid, {
+        items,
+        hasAnyItems: state.items.length > 0,
+        G,
+        categoryName,
+        itemPrimaryHex,
+        onQuickView: item => open3DShowcase({
+          title: item.name,
+          subtitle: `${categoryName(item.category)} · 3D View`,
+          item,
+          isDummy: false
+        }),
+        onEdit: item => studio.openStudio(item),
+        onDelete: deleteItem,
+        onOpenStudio: () => studio.openStudio()
+      });
+      if (mounted) return;
+    }
+
     if (!items.length) {
       const filtered = state.items.length > 0;
       grid.innerHTML = `
@@ -509,8 +536,13 @@
   }
 
   function renderStats() {
-    $('#stat-total').textContent = state.items.length;
-    $('#stat-outfits').textContent = state.outfits.length;
+    if (window.VestIQAnim) {
+      window.VestIQAnim.animateStatValue($('#stat-total'), state.items.length);
+      window.VestIQAnim.animateStatValue($('#stat-outfits'), state.outfits.length);
+    } else {
+      $('#stat-total').textContent = state.items.length;
+      $('#stat-outfits').textContent = state.outfits.length;
+    }
     const next = state.outfits
       .filter(o => o.date >= todayKey())
       .sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -520,9 +552,7 @@
   /* ================== OUTFIT PLANNER & 2D/3D DUMMY ================== */
 
   function animateDummySwap(containerEl) {
-    containerEl.classList.remove('dummy-animate');
-    void containerEl.offsetWidth;
-    containerEl.classList.add('dummy-animate');
+    window.VestIQAnim?.animateDummyPop(containerEl);
   }
 
   function renderDummyStage(containerEl, items, animate = false) {
@@ -566,7 +596,9 @@
     syncDummyDimButtons();
     updatePickedCount(false);
     $$('#outfit-picker input').forEach(input => input.addEventListener('change', () => updatePickedCount(true)));
-    $('#outfit-dialog').showModal();
+    const dlg = $('#outfit-dialog');
+    dlg.showModal();
+    window.VestIQAnim?.animateModalOpen(dlg);
   }
 
   function updatePickedCount(animate = false) {
@@ -586,7 +618,9 @@
     syncDummyFaceButtons();
     syncDummyDimButtons();
     renderDayOutfits(false);
-    $('#day-dialog').showModal();
+    const dlg = $('#day-dialog');
+    dlg.showModal();
+    window.VestIQAnim?.animateModalOpen(dlg);
   }
 
   function renderDayOutfits(animateDummy = false) {

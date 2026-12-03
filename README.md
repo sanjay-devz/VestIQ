@@ -1,6 +1,6 @@
 # VestIQ — Wardrobe Manager
 
-A 2D garment design studio, wardrobe catalogue, and 2D dummy outfit planner built with a separated `frontend/`, `backend/`, and `assets/` architecture.
+A 2D/3D garment design studio, React-powered wardrobe catalogue & collections manager, GSAP-animated UI, and Three.js WebGL 3D dummy outfit planner built with a separated `frontend/`, `backend/`, and `assets/` architecture.
 
 ## Project Structure
 
