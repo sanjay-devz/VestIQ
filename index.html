@@ -4,54 +4,271 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f7f5f0" />
-  <title>Closet Companion — Wardrobe planner</title>
+  <title>Closet Companion — 2D Wardrobe Studio &amp; Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=garment-templates-1" />
+  <link rel="stylesheet" href="styles.css?v=studio-2d-1" />
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#" aria-label="Closet Companion home"><span class="brand-mark">c</span><span>closet<span class="brand-light">companion</span></span></a>
+      <a class="brand" href="#" aria-label="Closet Companion home">
+        <span class="brand-mark">c</span>
+        <span>closet<span class="brand-light">companion</span></span>
+      </a>
       <div class="side-label">YOUR SPACE</div>
       <nav class="main-nav" aria-label="Main navigation">
-        <button class="nav-link active" data-view="wardrobe"><span class="nav-icon">▦</span> My wardrobe <span class="nav-count" id="nav-item-count">0</span></button>
-        <button class="nav-link" data-view="planner"><span class="nav-icon">▤</span> Outfit planner</button>
+        <button class="nav-link active" data-view="wardrobe">
+          <span class="nav-icon">▦</span> My wardrobe <span class="nav-count" id="nav-item-count">0</span>
+        </button>
+        <button class="nav-link" data-view="studio">
+          <span class="nav-icon">✎</span> 2D Dress Studio
+        </button>
+        <button class="nav-link" data-view="planner">
+          <span class="nav-icon">▤</span> Outfit planner
+        </button>
       </nav>
       <div class="side-divider"></div>
       <div class="side-label">YOUR CATEGORIES</div>
       <nav class="category-nav" id="category-nav" aria-label="Wardrobe categories"></nav>
-      <div class="sidebar-bottom"><div class="tip-card"><span class="tip-sparkle">✳</span><p>Make getting dressed the easiest part of your day.</p><span class="tip-small">A little planning goes a long way.</span></div><div class="privacy-note"><span class="privacy-dot"></span> Your wardrobe stays on this device</div></div>
+      <div class="sidebar-bottom">
+        <div class="tip-card">
+          <span class="tip-sparkle">✳</span>
+          <p>Design every dress, shirt, and sneaker in 2D before saving it to your closet.</p>
+          <span class="tip-small">Click garment parts to colour &amp; pattern them.</span>
+        </div>
+        <div class="privacy-note"><span class="privacy-dot"></span> Your wardrobe stays on this device</div>
+      </div>
     </aside>
 
     <main class="main-content">
-      <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Toggle menu">☰</button><div class="breadcrumb">YOUR SPACE <span>/</span> <b id="breadcrumb-current">MY WARDROBE</b></div><div class="topbar-actions"><button class="icon-button" id="export-button" title="Export wardrobe" aria-label="Export wardrobe">↥</button><button class="icon-button" id="import-button" title="Restore backup" aria-label="Restore backup">↧</button><input type="file" id="import-file" accept="application/json,.json" hidden><div class="avatar">S</div></div></header>
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Toggle menu">☰</button>
+        <div class="breadcrumb">YOUR SPACE <span>/</span> <b id="breadcrumb-current">MY WARDROBE</b></div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="export-button" title="Export wardrobe" aria-label="Export wardrobe">↥</button>
+          <button class="icon-button" id="import-button" title="Restore backup" aria-label="Restore backup">↧</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+          <div class="avatar">S</div>
+        </div>
+      </header>
+
+      <!-- WARDROBE VIEW -->
       <section class="view active" id="wardrobe-view">
-        <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL STYLE, ORGANIZED</div><h1>Your wardrobe<span class="heading-period">.</span></h1><p class="page-subtitle">Everything you love to wear, all in one place.</p></div><button class="primary-button" id="add-item-button"><span>＋</span> Add an item</button></div>
-        <div class="stats-row"><div class="stat-card"><span class="stat-icon sage">▦</span><div><strong id="stat-total">0</strong><span>Pieces in your closet</span></div></div><div class="stat-card"><span class="stat-icon blush">✦</span><div><strong id="stat-outfits">0</strong><span>Outfits planned</span></div></div><div class="stat-card"><span class="stat-icon sand">◷</span><div><strong id="stat-next">—</strong><span>Next outfit planned</span></div></div></div>
-        <div class="section-heading"><div><h2>Pieces you love</h2><span class="section-sub" id="collection-subtitle">A little collection goes a long way.</span></div><div class="collection-controls"><div class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Find a piece..." aria-label="Search wardrobe"></div><select id="sort-select" aria-label="Sort items"><option value="recent">Recently added</option><option value="az">Name A–Z</option></select></div></div>
-        <div class="filter-row" id="filter-row"></div><div class="item-grid" id="item-grid"></div>
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL STYLE, ORGANIZED</div>
+            <h1>Your wardrobe<span class="heading-period">.</span></h1>
+            <p class="page-subtitle">Design pieces in 2D, pick your colours and patterns, and keep your collection organized.</p>
+          </div>
+          <button class="primary-button" id="add-item-button"><span>＋</span> Design in 2D</button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card"><span class="stat-icon sage">▦</span><div><strong id="stat-total">0</strong><span>Pieces in your closet</span></div></div>
+          <div class="stat-card"><span class="stat-icon blush">✦</span><div><strong id="stat-outfits">0</strong><span>Outfits planned</span></div></div>
+          <div class="stat-card"><span class="stat-icon sand">◷</span><div><strong id="stat-next">—</strong><span>Next outfit planned</span></div></div>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h2>Pieces you love</h2>
+            <span class="section-sub" id="collection-subtitle">A little collection goes a long way.</span>
+          </div>
+          <div class="collection-controls">
+            <div class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Find a piece..." aria-label="Search wardrobe"></div>
+            <select id="sort-select" aria-label="Sort items">
+              <option value="recent">Recently added</option>
+              <option value="az">Name A–Z</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-row" id="filter-row"></div>
+        <div class="item-grid" id="item-grid"></div>
       </section>
+
+      <!-- 2D DRESS & GARMENT STUDIO VIEW -->
+      <section class="view" id="studio-view">
+        <div class="page-heading studio-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> <span id="studio-eyebrow">2D GARMENT DESIGNER</span></div>
+            <h1 id="studio-title">2D Dress Studio<span class="heading-period">.</span></h1>
+            <p class="page-subtitle" id="studio-subtitle">Choose a garment silhouette, click any part in 2D, and customize its colour and pattern.</p>
+          </div>
+          <div class="studio-head-actions">
+            <button type="button" class="secondary-button" id="studio-cancel-btn">Back to wardrobe</button>
+            <button type="button" class="primary-button" id="studio-top-save"><span>✓</span> <span class="btn-label">Save to wardrobe</span></button>
+          </div>
+        </div>
+
+        <div class="studio-workspace">
+          <!-- Left: Garment Templates + Sketch Upload -->
+          <div class="studio-card studio-templates-panel">
+            <div class="studio-panel-head">
+              <span class="panel-label">1. GARMENT TEMPLATE</span>
+              <button type="button" class="mini-link-button" id="upload-sketch-btn" title="Upload a black-and-white 2D line sketch">+ Upload 2D sketch</button>
+              <input type="file" id="sketch-file-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+            </div>
+            <div class="studio-cat-tabs" id="studio-cat-tabs"></div>
+            <div class="template-gallery" id="template-gallery"></div>
+            <div class="custom-sketch-bar" id="custom-sketch-bar" hidden>
+              <span>Using uploaded 2D sketch</span>
+              <button type="button" class="mini-link-button danger" id="clear-sketch-btn">Remove sketch</button>
+            </div>
+          </div>
+
+          <!-- Center: Interactive 2D Canvas -->
+          <div class="studio-card studio-stage-panel">
+            <div class="stage-toolbar">
+              <div class="stage-meta">
+                <strong id="stage-template-name">A-Line Dress</strong>
+                <span id="stage-zone-hint">Click any garment part to edit it</span>
+              </div>
+              <div class="stage-tools">
+                <button type="button" class="tool-pill active" id="toggle-grid-btn" title="Toggle drafting grid">Grid</button>
+                <div class="zoom-group">
+                  <button type="button" class="tool-pill" id="zoom-out-btn" aria-label="Zoom out">−</button>
+                  <span id="zoom-level">100%</span>
+                  <button type="button" class="tool-pill" id="zoom-in-btn" aria-label="Zoom in">＋</button>
+                </div>
+                <button type="button" class="tool-pill" id="studio-reset-btn" title="Reset colours and patterns">Reset</button>
+              </div>
+            </div>
+
+            <div class="studio-canvas-wrap show-grid" id="studio-canvas-wrap">
+              <div class="studio-canvas" id="studio-canvas"></div>
+            </div>
+
+            <div class="zone-bar">
+              <div class="zone-pills" id="zone-pills"></div>
+              <label class="apply-all-toggle">
+                <input type="checkbox" id="apply-all-zones">
+                <span>Apply colour &amp; pattern to whole piece</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Right: Colour, Pattern & Wardrobe Details -->
+          <form class="studio-card studio-inspector-panel" id="studio-form">
+            <div class="inspector-section">
+              <span class="panel-label">2. COLOUR &amp; PATTERN</span>
+              <div class="active-zone-banner" id="active-zone-banner">Editing: <b>Skirt &amp; Body</b></div>
+
+              <div class="control-block">
+                <div class="control-head">
+                  <span>Base Colour</span>
+                  <span class="hex-readout" id="studio-color-hex">#6F856B</span>
+                </div>
+                <div class="studio-palette" id="studio-palette"></div>
+                <label class="custom-color-row">
+                  <span>Custom colour</span>
+                  <input type="color" id="studio-color-picker" value="#6f856b" aria-label="Custom base colour">
+                </label>
+              </div>
+
+              <div class="control-block">
+                <div class="control-head">
+                  <span>Fabric Pattern</span>
+                  <span class="pattern-name-readout" id="studio-pattern-label">Solid</span>
+                </div>
+                <div class="pattern-grid" id="studio-patterns"></div>
+              </div>
+
+              <div class="control-block" id="pattern-tweaks-block">
+                <div class="control-head">
+                  <span>Pattern Ink &amp; Scale</span>
+                  <input type="color" id="studio-pattern-color" value="#ffffff" aria-label="Pattern colour" title="Pattern colour">
+                </div>
+                <div class="pattern-ink-swatches" id="pattern-ink-swatches"></div>
+                <div class="slider-row">
+                  <label>Scale <span id="val-scale">1.0×</span></label>
+                  <input type="range" id="studio-pattern-scale" min="0.5" max="2.2" step="0.1" value="1">
+                </div>
+                <div class="slider-row">
+                  <label>Angle <span id="val-angle">0°</span></label>
+                  <input type="range" id="studio-pattern-angle" min="0" max="180" step="15" value="0">
+                </div>
+                <div class="slider-row">
+                  <label>Contrast <span id="val-opacity">65%</span></label>
+                  <input type="range" id="studio-pattern-opacity" min="0.2" max="1" step="0.05" value="0.65">
+                </div>
+              </div>
+            </div>
+
+            <div class="inspector-section">
+              <span class="panel-label">3. SAVE TO WARDROBE</span>
+              <label class="field-label">Piece name
+                <input id="studio-name" type="text" placeholder="e.g. Sage floral midi dress" required maxlength="60">
+              </label>
+              <label class="field-label">Notes <span class="optional">OPTIONAL</span>
+                <textarea id="studio-notes" rows="2" placeholder="Fabric, fit, occasion..." maxlength="180"></textarea>
+              </label>
+              <div class="inspector-actions">
+                <button type="submit" class="primary-button full-button" id="studio-save-btn">Save to wardrobe</button>
+                <button type="button" class="secondary-button full-button" id="studio-save-new-btn" hidden>Save as a new copy</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- OUTFIT PLANNER VIEW -->
       <section class="view" id="planner-view">
-        <div class="page-heading planner-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> A LITTLE LESS “WHAT TO WEAR?”</div><h1>Outfit planner<span class="heading-period">.</span></h1><p class="page-subtitle">Plan ahead, feel good, and make mornings your own.</p></div><button class="primary-button" id="planner-add-outfit"><span>＋</span> Plan an outfit</button></div>
-        <div class="planner-toolbar"><button class="today-button" id="today-button">Today</button><div class="calendar-controls"><button class="icon-button arrow-button" id="prev-period" aria-label="Previous period">‹</button><h2 id="calendar-title"></h2><button class="icon-button arrow-button" id="next-period" aria-label="Next period">›</button></div><div class="view-toggle"><button class="selected" data-calendar-view="week">Week</button><button data-calendar-view="month">Month</button></div></div>
-        <div class="calendar-wrap" id="calendar"></div><div class="planner-hint"><span>✳</span> Tip: drag a piece from your wardrobe onto a day to add it to that outfit. You can also tap a day and build an outfit.</div>
+        <div class="page-heading planner-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> A LITTLE LESS “WHAT TO WEAR?”</div>
+            <h1>Outfit planner<span class="heading-period">.</span></h1>
+            <p class="page-subtitle">Plan ahead, feel good, and make mornings your own.</p>
+          </div>
+          <button class="primary-button" id="planner-add-outfit"><span>＋</span> Plan an outfit</button>
+        </div>
+        <div class="planner-toolbar">
+          <button class="today-button" id="today-button">Today</button>
+          <div class="calendar-controls">
+            <button class="icon-button arrow-button" id="prev-period" aria-label="Previous period">‹</button>
+            <h2 id="calendar-title"></h2>
+            <button class="icon-button arrow-button" id="next-period" aria-label="Next period">›</button>
+          </div>
+          <div class="view-toggle">
+            <button class="selected" data-calendar-view="week">Week</button>
+            <button data-calendar-view="month">Month</button>
+          </div>
+        </div>
+        <div class="calendar-wrap" id="calendar"></div>
+        <div class="planner-hint"><span>✳</span> Tip: drag a piece from your wardrobe onto a day to add it to that outfit. You can also tap a day and build an outfit.</div>
       </section>
     </main>
   </div>
 
-  <dialog id="item-dialog" class="app-dialog item-dialog"><form id="item-form"><div class="dialog-head"><div><div class="eyebrow">ADD TO YOUR COLLECTION</div><h2 id="item-dialog-title">A piece you love</h2></div><button type="button" class="dialog-close" data-close="item-dialog" aria-label="Close">×</button></div>
-    <div class="item-editor-layout"><div class="item-editor-fields"><label>What do you call it?<input id="item-name" type="text" placeholder="e.g. Sunday linen shirt" required maxlength="60"></label>
-    <div class="form-row"><label>Category<select id="item-category" required></select></label><label>Garment template<select id="item-template" required></select></label></div>
-    <div class="form-row"><label>Colour<select id="item-color"><option value="Black">Black</option><option value="White">White</option><option value="Blue">Blue</option><option value="Navy">Navy</option><option value="Green">Green</option><option value="Brown">Brown</option><option value="Beige">Beige</option><option value="Pink">Pink</option><option value="Red">Red</option><option value="Yellow">Yellow</option><option value="Grey">Grey</option><option value="Multicolour">Multicolour</option></select><span id="color-palette" class="color-palette" aria-label="Quick colour choices"></span></label><label>Pattern<select id="item-pattern"><option value="solid">Solid</option><option value="stripes">Stripes</option><option value="checks">Checks</option><option value="dots">Polka dots</option><option value="floral">Floral</option><option value="plaid">Plaid</option></select></label></div>
-    <label>A little note <span class="optional">OPTIONAL</span><textarea id="item-notes" rows="2" placeholder="Fit, fabric, where you wear it..." maxlength="180"></textarea></label></div>
-    <div class="template-preview-panel"><span class="preview-label">PREVIEW</span><div id="template-preview" class="template-preview"></div><span id="preview-caption" class="preview-caption">T-shirt · Solid</span></div></div>
-    <div class="dialog-actions"><button type="button" class="text-button" data-close="item-dialog">Cancel</button><button class="primary-button" type="submit" id="save-item">Save to wardrobe</button></div></form></dialog>
+  <dialog id="outfit-dialog" class="app-dialog outfit-dialog">
+    <form id="outfit-form">
+      <div class="dialog-head">
+        <div><div class="eyebrow">PUT A LOOK TOGETHER</div><h2>Plan an outfit</h2></div>
+        <button type="button" class="dialog-close" data-close="outfit-dialog" aria-label="Close">×</button>
+      </div>
+      <label>Give this look a name<input id="outfit-name" type="text" placeholder="e.g. Monday in the city" required maxlength="60"></label>
+      <label>When are you wearing it?<input id="outfit-date" type="date" required></label>
+      <div class="picker-heading"><span>CHOOSE YOUR PIECES</span><span id="picked-count">0 selected</span></div>
+      <div class="outfit-picker" id="outfit-picker"></div>
+      <div class="dialog-actions">
+        <button type="button" class="text-button" data-close="outfit-dialog">Cancel</button>
+        <button class="primary-button" type="submit">Save outfit</button>
+      </div>
+    </form>
+  </dialog>
 
-  <dialog id="outfit-dialog" class="app-dialog outfit-dialog"><form id="outfit-form"><div class="dialog-head"><div><div class="eyebrow">PUT A LOOK TOGETHER</div><h2>Plan an outfit</h2></div><button type="button" class="dialog-close" data-close="outfit-dialog" aria-label="Close">×</button></div><label>Give this look a name<input id="outfit-name" type="text" placeholder="e.g. Monday in the city" required maxlength="60"></label><label>When are you wearing it?<input id="outfit-date" type="date" required></label><div class="picker-heading"><span>CHOOSE YOUR PIECES</span><span id="picked-count">0 selected</span></div><div class="outfit-picker" id="outfit-picker"></div><div class="dialog-actions"><button type="button" class="text-button" data-close="outfit-dialog">Cancel</button><button class="primary-button" type="submit">Save outfit</button></div></form></dialog>
-  <dialog id="day-dialog" class="app-dialog"><div class="dialog-head"><div><div class="eyebrow">YOUR DAY, YOUR WAY</div><h2 id="day-dialog-title">Plan your day</h2></div><button type="button" class="dialog-close" data-close="day-dialog" aria-label="Close">×</button></div><div id="day-outfits" class="day-outfits"></div><button class="primary-button full-button" id="day-add-outfit">＋ Add an outfit to this day</button></dialog>
+  <dialog id="day-dialog" class="app-dialog">
+    <div class="dialog-head">
+      <div><div class="eyebrow">YOUR DAY, YOUR WAY</div><h2 id="day-dialog-title">Plan your day</h2></div>
+      <button type="button" class="dialog-close" data-close="day-dialog" aria-label="Close">×</button>
+    </div>
+    <div id="day-outfits" class="day-outfits"></div>
+    <button class="primary-button full-button" id="day-add-outfit">＋ Add an outfit to this day</button>
+  </dialog>
+
   <div id="toast" class="toast" role="status"></div>
-  <script src="app.js?v=garment-templates-1"></script>
+  <script src="garments.js?v=studio-2d-1"></script>
+  <script src="app.js?v=studio-2d-1"></script>
 </body>
 </html>

@@ -1,8 +1,12 @@
 # Closet Companion
 
-A local-first wardrobe catalogue and outfit planner built with HTML, CSS, and browser JavaScript. Wardrobe pieces and planned outfits are saved to IndexedDB in the current browser profile. There are no accounts or remote data services.
+A local-first 2D garment studio, wardrobe catalogue, and outfit planner built with HTML, CSS, and browser JavaScript. Wardrobe pieces and planned outfits are saved to IndexedDB in the current browser profile. There are no accounts or remote data services.
 
-When adding a piece, choose a garment template (such as shirt, pants, belt, watch, or chain), preview its illustration, and customize its colour and pattern. The selected template, colour, and pattern are saved with the wardrobe item.
+## Features
+
+- **2D Dress & Garment Studio**: Choose from 2D technical flat-sketch garment templates (dresses, shirts, t-shirts, blouses, sweaters, sweatpants, jeans, skirts, shorts, jackets, coats, sneakers, boots, heels, bags, and accessories) or upload your own 2D black-and-white line sketch.
+- **Per-Part 2D Customization**: Click directly on garment zones (such as bodice, skirt, collar & cuffs, waistband, drawstring, or sneaker sole & stripe) to customize each part's colour, fabric pattern, pattern ink colour, scale, angle, and contrast.
+- **Wardrobe Storage & Outfit Planner**: Store customized 2D pieces in your local IndexedDB wardrobe, edit them again in 2D anytime, and drag-and-drop pieces onto weekly or monthly outfit calendars.
 
 ## Run locally
 
