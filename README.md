@@ -29,6 +29,12 @@ python3 backend/server.py --port 8000
 
 Then open <http://localhost:8000>.
 
+## Deploy to Vercel
+
+Import this repository into Vercel and deploy it as a static site. The root route serves `frontend/index.html`; the app's scripts, styles, and logo are served from the repository's `frontend/` and `assets/` folders.
+
+On Vercel, wardrobe data is saved in the browser's IndexedDB. It persists in that browser, but it is not shared across browsers or devices. The SQLite API is for local development and is not deployed as a persistent Vercel backend. Export a backup from the top bar to move data between browsers. Shared cloud storage requires a hosted database and an API configured with its connection string.
+
 ## Backups
 
 Use the up-arrow button in the top bar to download a JSON backup. Use the down-arrow button to restore a backup.

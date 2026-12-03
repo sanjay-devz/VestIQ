@@ -167,6 +167,7 @@
   }
 
   async function syncBackendWorkspace() {
+    if (!state.backendAvailable) return;
     try {
       const res = await fetch('/api/workspace', {
         method: 'PUT',
@@ -193,6 +194,7 @@
   async function saveProfileSettings() {
     state.theme.styleMode = state.studio.styleMode;
     await saveIndexedDb();
+    if (!state.backendAvailable) return;
     try {
       await fetch('/api/profile', {
         method: 'PATCH',
