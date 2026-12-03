@@ -5,6 +5,10 @@
     return typeof window.gsap !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  if (hasGsap() && document.documentElement?.classList) {
+    document.documentElement.classList.add('has-gsap');
+  }
+
   function animateViewEnter(viewEl) {
     if (!viewEl || !hasGsap()) return;
     window.gsap.killTweensOf(viewEl);

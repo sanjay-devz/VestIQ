@@ -241,6 +241,10 @@
       if (is3D && window.VestIQ3D) {
         window.VestIQ3D.mount3DStage(canvas, svgMarkup, { isDummy: false });
       } else {
+        if (typeof canvas._vestiq3dCleanup === 'function') {
+          canvas._vestiq3dCleanup();
+          canvas._vestiq3dCleanup = null;
+        }
         canvas.innerHTML = svgMarkup;
         if (animateChange) {
           window.VestIQAnim?.animateStudioPulse(canvas);

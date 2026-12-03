@@ -1311,17 +1311,18 @@ select {
   to { opacity: 1; transform: scale(1); }
 }
 
-.view.active {
+html:not(.has-gsap) .view.active {
   animation: viewFadeSlide .26s cubic-bezier(.22, 1, .36, 1) both;
 }
 
-.item-card,
-.template-tile {
+html:not(.has-gsap) .item-card,
+html:not(.has-gsap) .template-tile,
+html:not(.has-gsap) .collection-card {
   animation: cardPopIn .28s cubic-bezier(.22, 1, .36, 1) both;
   animation-delay: calc(var(--stagger, 0) * 24ms);
 }
 
-.app-dialog[open] {
+html:not(.has-gsap) .app-dialog[open] {
   animation: dialogReveal .22s cubic-bezier(.22, 1, .36, 1) both;
 }
 
@@ -1536,8 +1537,6 @@ select {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: cardPopIn .28s cubic-bezier(.22, 1, .36, 1) both;
-  animation-delay: calc(var(--stagger, 0) * 28ms);
   transition: transform .18s ease, box-shadow .18s ease;
 }
 .collection-card:hover { box-shadow: 0 12px 28px #00000014; }

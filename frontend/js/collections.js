@@ -125,7 +125,6 @@
         return;
       }
 
-      const face = ctx.getDummyFace();
       grid.innerHTML = list.map((col, idx) => {
         const pieces = getCollectionPieces(col);
         const dummySvg = G.renderDummyOutfitSvg(pieces, { face });

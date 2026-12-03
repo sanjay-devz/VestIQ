@@ -560,6 +560,10 @@
     if (state.dummyDim === '3d' && window.VestIQ3D) {
       window.VestIQ3D.mount3DStage(containerEl, dummySvg, { isDummy: true });
     } else {
+      if (typeof containerEl._vestiq3dCleanup === 'function') {
+        containerEl._vestiq3dCleanup();
+        containerEl._vestiq3dCleanup = null;
+      }
       containerEl.innerHTML = dummySvg;
       if (animate) animateDummySwap(containerEl);
     }
