@@ -33,6 +33,9 @@
         <button class="nav-link" data-view="planner">
           <span class="nav-icon">▤</span> Outfit planner
         </button>
+        <button class="nav-link" data-view="collections">
+          <span class="nav-icon">★</span> Collections <span class="nav-count" id="nav-collection-count">0</span>
+        </button>
       </nav>
 
       <div class="side-divider"></div>
@@ -172,6 +175,10 @@
                 <span id="stage-zone-hint">Click any garment part to edit it</span>
               </div>
               <div class="stage-tools">
+                <div class="render-mode-toggle" id="studio-render-mode" role="group" aria-label="2D or 3D view">
+                  <button type="button" class="render-mode-btn active" data-render-mode="2d">2D</button>
+                  <button type="button" class="render-mode-btn" data-render-mode="3d">3D Look</button>
+                </div>
                 <button type="button" class="tool-pill active" id="toggle-grid-btn" title="Toggle drafting grid">Grid</button>
                 <div class="zoom-group">
                   <button type="button" class="tool-pill" id="zoom-out-btn" aria-label="Zoom out">−</button>
@@ -289,12 +296,26 @@
           </div>
         </div>
         <div class="calendar-wrap" id="calendar"></div>
-        <div class="planner-hint"><span>✳</span> Tip: drag a piece from your wardrobe onto a day to add it to that outfit. Tap any day to see the 2D dummy wearing your full look.</div>
+        <div class="planner-hint"><span>✳</span> Tip: drag a piece from your wardrobe onto a day to add it to that outfit. Tap any day to see the 2D/3D dummy wearing your full look.</div>
+      </section>
+
+      <!-- COLLECTIONS VIEW (Saved Favourite Matches) -->
+      <section class="view" id="collections-view">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> YOUR SAVED FAVOURITE MATCHES</div>
+            <h1>Collections<span class="heading-period">.</span></h1>
+            <p class="page-subtitle">Save your favourite dress &amp; outfit combinations, inspect them in 3D, and reuse them on any day.</p>
+          </div>
+          <button class="primary-button" id="collections-new-btn"><span>★</span> Save a new match</button>
+        </div>
+        <div class="filter-row" id="collections-filter-row"></div>
+        <div class="collections-grid" id="collections-grid"></div>
       </section>
     </main>
   </div>
 
-  <!-- Plan Outfit Dialog with Live 2D Dummy Try-On -->
+  <!-- Plan Outfit Dialog with Live 2D/3D Dummy Try-On -->
   <dialog id="outfit-dialog" class="app-dialog outfit-dialog">
     <form id="outfit-form">
       <div class="dialog-head">
@@ -303,31 +324,50 @@
       </div>
       <div class="outfit-dialog-layout">
         <div class="outfit-form-col">
-          <label>Give this look a name<input id="outfit-name" type="text" placeholder="e.g. Monday in the city" required maxlength="60"></label>
+          <div class="form-two-col">
+            <label>Give this look a name<input id="outfit-name" type="text" placeholder="e.g. Monday in the city" required maxlength="60"></label>
+            <label>Occasion
+              <select id="outfit-occasion">
+                <option value="Casual">Casual</option>
+                <option value="Office">Office</option>
+                <option value="College">College</option>
+                <option value="Formal">Formal</option>
+              </select>
+            </label>
+          </div>
           <label>When are you wearing it?<input id="outfit-date" type="date" required></label>
           <div class="picker-heading"><span>CHOOSE YOUR PIECES</span><span id="picked-count">0 selected</span></div>
           <div class="outfit-picker" id="outfit-picker"></div>
         </div>
         <div class="dummy-stage-box">
           <div class="dummy-stage-head">
-            <span class="preview-label">2D DUMMY TRY-ON</span>
-            <div class="face-toggle" role="group" aria-label="Dummy face style">
-              <button type="button" class="face-toggle-btn active" data-dummy-face="boy">Boy</button>
-              <button type="button" class="face-toggle-btn" data-dummy-face="girl">Girl</button>
+            <span class="preview-label">DUMMY TRY-ON</span>
+            <div class="stage-pill-group">
+              <div class="face-toggle" role="group" aria-label="2D or 3D dummy">
+                <button type="button" class="face-toggle-btn active" data-dummy-dim="2d">2D</button>
+                <button type="button" class="face-toggle-btn" data-dummy-dim="3d">3D</button>
+              </div>
+              <div class="face-toggle" role="group" aria-label="Dummy face style">
+                <button type="button" class="face-toggle-btn active" data-dummy-face="boy">Boy</button>
+                <button type="button" class="face-toggle-btn" data-dummy-face="girl">Girl</button>
+              </div>
             </div>
           </div>
           <div class="dummy-preview" id="outfit-dummy-preview"></div>
-          <div class="dummy-caption" id="outfit-dummy-caption">Select pieces on the left to dress the 2D dummy.</div>
+          <div class="dummy-caption" id="outfit-dummy-caption">Select pieces on the left to dress the dummy.</div>
         </div>
       </div>
-      <div class="dialog-actions">
-        <button type="button" class="text-button" data-close="outfit-dialog">Cancel</button>
-        <button class="primary-button" type="submit">Save outfit</button>
+      <div class="dialog-actions dialog-actions-split">
+        <button type="button" class="secondary-button" id="outfit-save-collection-btn">★ Save to Collections</button>
+        <div class="dialog-actions-right">
+          <button type="button" class="text-button" data-close="outfit-dialog">Cancel</button>
+          <button class="primary-button" type="submit">Save to Calendar</button>
+        </div>
       </div>
     </form>
   </dialog>
 
-  <!-- Day View Dialog with 2D Dummy Wearing Scheduled Outfit -->
+  <!-- Day View Dialog with 2D/3D Dummy Wearing Scheduled Outfit -->
   <dialog id="day-dialog" class="app-dialog day-dialog">
     <div class="dialog-head">
       <div><div class="eyebrow">YOUR DAY, YOUR WAY</div><h2 id="day-dialog-title">Plan your day</h2></div>
@@ -337,9 +377,15 @@
       <div class="dummy-stage-box">
         <div class="dummy-stage-head">
           <span class="preview-label">WORN ON THIS DAY</span>
-          <div class="face-toggle" role="group" aria-label="Dummy face style">
-            <button type="button" class="face-toggle-btn active" data-dummy-face="boy">Boy</button>
-            <button type="button" class="face-toggle-btn" data-dummy-face="girl">Girl</button>
+          <div class="stage-pill-group">
+            <div class="face-toggle" role="group" aria-label="2D or 3D dummy">
+              <button type="button" class="face-toggle-btn active" data-dummy-dim="2d">2D</button>
+              <button type="button" class="face-toggle-btn" data-dummy-dim="3d">3D</button>
+            </div>
+            <div class="face-toggle" role="group" aria-label="Dummy face style">
+              <button type="button" class="face-toggle-btn active" data-dummy-face="boy">Boy</button>
+              <button type="button" class="face-toggle-btn" data-dummy-face="girl">Girl</button>
+            </div>
           </div>
         </div>
         <div class="dummy-preview" id="day-dummy-preview"></div>
@@ -349,6 +395,39 @@
         <div id="day-outfits" class="day-outfits"></div>
         <button class="primary-button full-button" id="day-add-outfit">＋ Add an outfit to this day</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Reuse Saved Collection Match Popup -->
+  <dialog id="reuse-collection-dialog" class="app-dialog">
+    <form id="reuse-collection-form">
+      <div class="dialog-head">
+        <div><div class="eyebrow">REUSE FAVOURITE MATCH</div><h2 id="reuse-collection-title">Schedule Match</h2></div>
+        <button type="button" class="dialog-close" data-close="reuse-collection-dialog" aria-label="Close">×</button>
+      </div>
+      <div class="reuse-preview-wrap" id="reuse-collection-preview"></div>
+      <label>Outfit label for calendar<input id="reuse-collection-name" type="text" required maxlength="60"></label>
+      <label>Choose date to wear it<input id="reuse-collection-date" type="date" required></label>
+      <div class="dialog-actions">
+        <button type="button" class="text-button" data-close="reuse-collection-dialog">Cancel</button>
+        <button class="primary-button" type="submit">Schedule to Day</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 3D Showcase Quick-View Popup -->
+  <dialog id="quickview-dialog" class="app-dialog quickview-dialog">
+    <div class="dialog-head">
+      <div><div class="eyebrow" id="quickview-eyebrow">3D LOOK SHOWCASE</div><h2 id="quickview-title">3D Preview</h2></div>
+      <button type="button" class="dialog-close" data-close="quickview-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="quickview-body">
+      <div class="quickview-stage" id="quickview-stage"></div>
+      <div class="quickview-meta" id="quickview-meta"></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="text-button" data-close="quickview-dialog">Close</button>
+      <button type="button" class="primary-button" id="quickview-action-btn">Edit in Studio</button>
     </div>
   </dialog>
 
@@ -370,9 +449,11 @@
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>
-  <script src="js/garments-data.js?v=vestiq-2"></script>
-  <script src="js/dummy.js?v=vestiq-2"></script>
-  <script src="js/studio.js?v=vestiq-2"></script>
-  <script src="js/app.js?v=vestiq-2"></script>
+  <script src="js/garments-data.js?v=vestiq-3"></script>
+  <script src="js/dummy.js?v=vestiq-3"></script>
+  <script src="js/viewer3d.js?v=vestiq-3"></script>
+  <script src="js/studio.js?v=vestiq-3"></script>
+  <script src="js/collections.js?v=vestiq-3"></script>
+  <script src="js/app.js?v=vestiq-3"></script>
 </body>
 </html>

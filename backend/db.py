@@ -48,6 +48,12 @@ def init_db() -> None:
                 data TEXT NOT NULL,
                 updated_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS collections (
+                id TEXT PRIMARY KEY,
+                data TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
@@ -74,11 +80,13 @@ def get_workspace() -> dict[str, Any]:
     with get_connection() as conn:
         item_rows = conn.execute("SELECT data FROM items ORDER BY created_at DESC").fetchall()
         outfit_rows = conn.execute("SELECT data FROM outfits ORDER BY date ASC").fetchall()
+        collection_rows = conn.execute("SELECT data FROM collections ORDER BY created_at DESC").fetchall()
         items = [json.loads(r["data"]) for r in item_rows]
         outfits = [json.loads(r["data"]) for r in outfit_rows]
+        collections = [json.loads(r["data"]) for r in collection_rows]
         user = _get_setting(conn, "user", DEFAULT_USER)
         theme = _get_setting(conn, "theme", DEFAULT_THEME)
-        return {"items": items, "outfits": outfits, "user": user, "theme": theme}
+        return {"items": items, "outfits": outfits, "collections": collections, "user": user, "theme": theme}
 
 
 def save_workspace(payload: dict[str, Any]) -> dict[str, Any]:
@@ -86,6 +94,7 @@ def save_workspace(payload: dict[str, Any]) -> dict[str, Any]:
     now = int(time.time() * 1000)
     items = payload.get("items") if isinstance(payload.get("items"), list) else []
     outfits = payload.get("outfits") if isinstance(payload.get("outfits"), list) else []
+    collections = payload.get("collections") if isinstance(payload.get("collections"), list) else None
     user = payload.get("user") if isinstance(payload.get("user"), dict) else None
     theme = payload.get("theme") if isinstance(payload.get("theme"), dict) else None
 
@@ -109,6 +118,17 @@ def save_workspace(payload: dict[str, Any]) -> dict[str, Any]:
                 "INSERT INTO outfits (id, date, data, updated_at) VALUES (?, ?, ?, ?)",
                 (str(outfit["id"]), str(outfit.get("date") or ""), json.dumps(outfit), now),
             )
+
+        if collections is not None:
+            conn.execute("DELETE FROM collections")
+            for col in collections:
+                if not isinstance(col, dict) or not col.get("id"):
+                    continue
+                created = int(col.get("createdAt") or now)
+                conn.execute(
+                    "INSERT INTO collections (id, data, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                    (str(col["id"]), json.dumps(col), created, now),
+                )
 
         if user is not None:
             merged_user = {**DEFAULT_USER, **user}

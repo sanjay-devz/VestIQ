@@ -207,45 +207,57 @@
     function renderStudioCanvas(animateChange = false) {
       const s = state.studio;
       const tpl = getActiveTemplate();
+      const is3D = s.renderMode === '3d';
       $('#stage-template-name').textContent = s.customSketch ? 'Custom 2D Sketch' : tpl.label;
-      $('#stage-zone-hint').textContent = s.customSketch
-        ? 'Choose any colour and pattern to fill your 2D sketch'
-        : 'Click directly on any part of the garment to edit it';
+      $('#stage-zone-hint').textContent = is3D
+        ? 'Drag to rotate in 3D · Use Spin for 360° turntable · Switch to 2D to click parts'
+        : (s.customSketch
+          ? 'Choose any colour and pattern to fill your 2D sketch'
+          : 'Click directly on any part of the garment to edit it');
+
+      $$('#studio-render-mode [data-render-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.renderMode === (is3D ? '3d' : '2d'));
+      });
 
       const wrap = $('#studio-canvas-wrap');
-      wrap.classList.toggle('show-grid', s.showGrid);
+      wrap.classList.toggle('show-grid', s.showGrid && !is3D);
+      wrap.classList.toggle('is-3d-mode', is3D);
       $('#toggle-grid-btn').classList.toggle('active', s.showGrid);
 
       const canvas = $('#studio-canvas');
       canvas.style.transform = `scale(${s.zoom})`;
       $('#zoom-level').textContent = `${Math.round(s.zoom * 100)}%`;
 
-      canvas.innerHTML = G.renderGarmentSvg(
+      const svgMarkup = G.renderGarmentSvg(
         {
           templateType: s.templateType,
           zones: s.zones,
           customSketch: s.customSketch
         },
-        { interactive: true, activeZone: s.activeZone }
+        { interactive: !is3D, activeZone: s.activeZone }
       );
 
-      if (animateChange) {
-        canvas.classList.remove('pulse-pop');
-        void canvas.offsetWidth;
-        canvas.classList.add('pulse-pop');
-      }
-
-      $$('.garment-zone', canvas).forEach(el => {
-        el.classList.toggle('is-active', !s.applyAll && el.dataset.zone === s.activeZone);
-        el.addEventListener('click', () => {
-          state.studio.activeZone = el.dataset.zone;
-          state.studio.applyAll = false;
-          $('#apply-all-zones').checked = false;
-          renderStudioCanvas(false);
-          renderStudioZonePills();
-          renderStudioInspector();
+      if (is3D && window.VestIQ3D) {
+        window.VestIQ3D.mount3DStage(canvas, svgMarkup, { isDummy: false });
+      } else {
+        canvas.innerHTML = svgMarkup;
+        if (animateChange) {
+          canvas.classList.remove('pulse-pop');
+          void canvas.offsetWidth;
+          canvas.classList.add('pulse-pop');
+        }
+        $$('.garment-zone', canvas).forEach(el => {
+          el.classList.toggle('is-active', !s.applyAll && el.dataset.zone === s.activeZone);
+          el.addEventListener('click', () => {
+            state.studio.activeZone = el.dataset.zone;
+            state.studio.applyAll = false;
+            $('#apply-all-zones').checked = false;
+            renderStudioCanvas(false);
+            renderStudioZonePills();
+            renderStudioInspector();
+          });
         });
-      });
+      }
     }
 
     function renderStudioZonePills() {
@@ -433,6 +445,13 @@
 
       $$('#studio-style-toggle [data-style-mode]').forEach(btn => {
         btn.addEventListener('click', () => setStyleMode(btn.dataset.styleMode));
+      });
+
+      $$('#studio-render-mode [data-render-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.studio.renderMode = btn.dataset.renderMode === '3d' ? '3d' : '2d';
+          renderStudioCanvas(false);
+        });
       });
 
       $('#studio-form').addEventListener('submit', e => {

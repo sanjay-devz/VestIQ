@@ -4,14 +4,25 @@
   const G = window.WardrobeGarments;
 
   const CATEGORIES = [
-    { id: 'dresses', label: 'Dresses', icon: '♙' },
-    { id: 'tops', label: 'Tops', icon: '◉' },
-    { id: 'bottoms', label: 'Bottoms', icon: '⌑' },
-    { id: 'outerwear', label: 'Outerwear', icon: '♧' },
-    { id: 'shoes', label: 'Shoes', icon: '◒' },
-    { id: 'bags', label: 'Bags', icon: '▱' },
-    { id: 'accessories', label: 'Accessories', icon: '✧' }
+    { id: 'dresses', label: 'Dresses', bg: '#fbe5eb', fg: '#b64363' },
+    { id: 'tops', label: 'Tops', bg: '#e1f2e6', fg: '#2f6e47' },
+    { id: 'bottoms', label: 'Bottoms', bg: '#e2ecfa', fg: '#2f5b96' },
+    { id: 'outerwear', label: 'Outerwear', bg: '#ede4f7', fg: '#684291' },
+    { id: 'shoes', label: 'Shoes', bg: '#fcefdb', fg: '#9e6616' },
+    { id: 'bags', label: 'Bags', bg: '#fbe5de', fg: '#a84730' },
+    { id: 'accessories', label: 'Accessories', bg: '#dff3f1', fg: '#1d716b' }
   ];
+
+  // Crisp mini garment SVG icons for the left sidebar category list
+  const CATEGORY_MINI_SVGS = {
+    dresses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M9 4h6l1 4 4 11H4L8 8z"/><path d="M8.5 8.5h7"/></svg>',
+    tops: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 01-8 0z"/></svg>',
+    bottoms: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 4h10l2 16h-4.5L12 10.5 9.5 20H5z"/><path d="M7 7.5h10"/></svg>',
+    outerwear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M9 4L4 7l-1 11 3 .5L8 11v9h8v-9l2 7.5 3-.5L20 7l-5-3-3 5z"/><path d="M12 9v11"/></svg>',
+    shoes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 16c3 0 5-2 7-6l3 2c2 2 5 3 8 3v3H3z"/><path d="M3 18.5h18"/></svg>',
+    bags: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 9h14l1 11H4z"/><path d="M9 9V7a3 3 0 016 0v2"/></svg>',
+    accessories: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="9" width="7.5" height="6" rx="2"/><rect x="13.5" y="9" width="7.5" height="6" rx="2"/><path d="M10.5 11.5h3"/></svg>'
+  };
 
   const DB_NAME = 'closet-companion';
   const DB_VERSION = 1;
@@ -30,21 +41,26 @@
   const state = {
     items: [],
     outfits: [],
+    collections: [],
     user: { ...DEFAULT_USER },
     theme: { ...DEFAULT_THEME },
     backendAvailable: false,
     db: null,
     filter: 'all',
+    collectionFilter: 'All',
+    reusingCollectionId: null,
     search: '',
     sort: 'recent',
     calendarView: 'week',
     cursor: startOfWeek(new Date()),
     selectedDate: null,
     selectedDayOutfitId: null,
+    dummyDim: '2d',
     toastTimer: null,
     studio: {
       editingId: null,
       styleMode: 'unisex',
+      renderMode: '2d',
       category: 'dresses',
       templateType: 'dress',
       zones: G.buildDefaultZones('dress'),
@@ -119,7 +135,9 @@
   function readWorkspace(db) {
     return new Promise((resolve, reject) => {
       const req = db.transaction('workspace').objectStore('workspace').get('data');
-      req.onsuccess = () => resolve(req.result || { items: [], outfits: [], user: DEFAULT_USER, theme: DEFAULT_THEME });
+      req.onsuccess = () => resolve(req.result || {
+        items: [], outfits: [], collections: [], user: DEFAULT_USER, theme: DEFAULT_THEME
+      });
       req.onerror = () => reject(req.error);
     });
   }
@@ -131,6 +149,7 @@
       tx.objectStore('workspace').put({
         items: state.items,
         outfits: state.outfits,
+        collections: state.collections,
         user: state.user,
         theme: state.theme
       }, 'data');
@@ -147,6 +166,7 @@
         body: JSON.stringify({
           items: state.items,
           outfits: state.outfits,
+          collections: state.collections,
           user: state.user,
           theme: state.theme
         })
@@ -193,6 +213,7 @@
     $$('.theme-mode-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
     $$('.theme-accent-dot').forEach(dot => dot.classList.toggle('active', dot.dataset.accent === accent));
     syncDummyFaceButtons();
+    syncDummyDimButtons();
   }
 
   function getDummyFace() {
@@ -206,17 +227,25 @@
     });
   }
 
+  function syncDummyDimButtons() {
+    $$('[data-dummy-dim]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.dummyDim === state.dummyDim);
+    });
+  }
+
   function setDummyFace(face) {
     state.theme.dummyFace = face === 'girl' ? 'girl' : 'boy';
     syncDummyFaceButtons();
     saveProfileSettings();
+    if ($('#outfit-dialog').open) updatePickedCount(true);
+    if ($('#day-dialog').open) renderDayOutfits(true);
+  }
 
-    if ($('#outfit-dialog').open) {
-      updatePickedCount(true);
-    }
-    if ($('#day-dialog').open) {
-      renderDayOutfits(true);
-    }
+  function setDummyDim(dim) {
+    state.dummyDim = dim === '3d' ? '3d' : '2d';
+    syncDummyDimButtons();
+    if ($('#outfit-dialog').open) updatePickedCount(true);
+    if ($('#day-dialog').open) renderDayOutfits(true);
   }
 
   function renderUserProfile() {
@@ -237,33 +266,75 @@
     $('#profile-name-input').focus();
   }
 
+  function open3DShowcase({ title, subtitle, item = null, items = null, isDummy = false }) {
+    $('#quickview-eyebrow').textContent = subtitle || '3D LOOK SHOWCASE';
+    $('#quickview-title').textContent = title || '3D Preview';
+
+    const stage = $('#quickview-stage');
+    const svg = isDummy
+      ? G.renderDummyOutfitSvg(items || [], { face: getDummyFace() })
+      : G.renderGarmentSvg(item);
+
+    if (window.VestIQ3D) {
+      window.VestIQ3D.mount3DStage(stage, svg, { isDummy, autoSpin: true });
+    } else {
+      stage.innerHTML = svg;
+    }
+
+    const meta = $('#quickview-meta');
+    const actionBtn = $('#quickview-action-btn');
+    if (item) {
+      const tplLabel = G.GARMENT_TEMPLATES[item.templateType]?.label || categoryName(item.category);
+      const patLabel = G.PATTERN_LABELS[item.pattern || 'solid'] || 'Solid';
+      meta.innerHTML = `
+        <span class="qv-pill">${safe(tplLabel)}</span>
+        <span class="qv-pill">${safe(item.color || G.nearestColorName(itemPrimaryHex(item)))}</span>
+        <span class="qv-pill">${safe(patLabel)}</span>
+        ${item.notes ? `<p class="qv-notes">${safe(item.notes)}</p>` : ''}
+      `;
+      actionBtn.textContent = 'Edit in Studio';
+      actionBtn.onclick = () => {
+        $('#quickview-dialog').close();
+        studio.openStudio(item);
+      };
+    } else {
+      const list = items || [];
+      meta.innerHTML = list.map(p => `<span class="qv-pill">${safe(p.name)}</span>`).join('');
+      actionBtn.textContent = 'Schedule to a Day';
+      actionBtn.onclick = () => {
+        $('#quickview-dialog').close();
+        openOutfitDialog(todayKey(), list.map(p => p.id));
+      };
+    }
+
+    $('#quickview-dialog').showModal();
+  }
+
   function switchView(name) {
     $$('.view').forEach(v => v.classList.toggle('active', v.id === `${name}-view`));
     $$('.nav-link').forEach(b => b.classList.toggle('active', b.dataset.view === name));
     const labels = {
       wardrobe: 'MY WARDROBE',
-      studio: '2D DRESS STUDIO',
-      planner: 'OUTFIT PLANNER'
+      studio: '2D / 3D STUDIO',
+      planner: 'OUTFIT PLANNER',
+      collections: 'COLLECTIONS'
     };
     $('#breadcrumb-current').textContent = labels[name] || 'MY WARDROBE';
     if (name === 'planner') renderCalendar();
     if (name === 'studio') studio.renderStudio();
+    if (name === 'collections') collections.renderCollections();
     $('.sidebar').classList.remove('open');
   }
 
   const studio = window.createVestIQStudio({
-    G,
-    CATEGORIES,
-    state,
-    $,
-    $$,
-    safe,
-    clone,
-    toast,
-    switchView,
-    persist,
-    saveProfileSettings,
-    newId
+    G, CATEGORIES, state, $, $$, safe, clone, toast,
+    switchView, persist, saveProfileSettings, newId
+  });
+
+  const collections = window.createVestIQCollections({
+    G, state, $, $$, safe, toast,
+    persist, switchView, newId, todayKey, dateLabel, startOfWeek, fromKey,
+    getDummyFace, openOutfitDialog, open3DShowcase
   });
 
   function render() {
@@ -271,17 +342,31 @@
     renderFilters();
     renderItems();
     renderStats();
+    collections.renderCollections();
     if ($('#planner-view').classList.contains('active')) renderCalendar();
   }
 
   function renderNavigation() {
     $('#nav-item-count').textContent = state.items.length;
-    $('#category-nav').innerHTML = CATEGORIES.map(c =>
-      `<button class="cat-link" data-filter="${c.id}"><span class="cat-dot"></span>${c.label}<span class="cat-count">${state.items.filter(i => i.category === c.id).length}</span></button>`
-    ).join('');
+    const colCount = $('#nav-collection-count');
+    if (colCount) colCount.textContent = state.collections.length;
+
+    $('#category-nav').innerHTML = CATEGORIES.map(c => {
+      const count = state.items.filter(i => i.category === c.id).length;
+      const isActive = state.filter === c.id && $('#wardrobe-view').classList.contains('active');
+      return `
+        <button class="cat-link ${isActive ? 'active' : ''}" data-filter="${c.id}">
+          <span class="cat-icon-badge" style="--cat-bg:${c.bg};--cat-fg:${c.fg}">${CATEGORY_MINI_SVGS[c.id] || ''}</span>
+          <span class="cat-label">${c.label}</span>
+          <span class="cat-count">${count}</span>
+        </button>
+      `;
+    }).join('');
+
     $$('.cat-link').forEach(b => b.addEventListener('click', () => {
       switchView('wardrobe');
       setFilter(b.dataset.filter);
+      renderNavigation();
     }));
   }
 
@@ -290,7 +375,10 @@
     $('#filter-row').innerHTML = filters.map(f =>
       `<button class="filter-chip ${state.filter === f.id ? 'active' : ''}" data-filter="${f.id}">${f.label}</button>`
     ).join('');
-    $$('.filter-chip').forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+    $$('.filter-chip').forEach(b => b.addEventListener('click', () => {
+      setFilter(b.dataset.filter);
+      renderNavigation();
+    }));
     $('#collection-subtitle').textContent = state.items.length
       ? `${state.items.length} piece${state.items.length === 1 ? '' : 's'} in your personal collection.`
       : 'A little collection goes a long way.';
@@ -322,10 +410,11 @@
 
     return `
       <article class="item-card" draggable="true" data-item-id="${safe(item.id)}" style="--stagger:${Math.min(idx, 12)}" aria-label="${safe(item.name)}, ${categoryName(item.category)}">
-        <div class="item-art" style="background:${primaryHex}1a" data-edit-item="${safe(item.id)}" title="Click to edit in 2D Studio">
+        <div class="item-art" style="background:${primaryHex}1a" data-edit-item="${safe(item.id)}" title="Click to edit in Studio">
           <span class="item-category-tag">${safe(templateLabel)}</span>
           <div class="item-card-actions">
-            <button type="button" class="item-action-btn" data-edit-item="${safe(item.id)}" aria-label="Edit ${safe(item.name)} in 2D">✎ Edit</button>
+            <button type="button" class="item-action-btn" data-quickview-item="${safe(item.id)}" title="Inspect in 3D">3D</button>
+            <button type="button" class="item-action-btn" data-edit-item="${safe(item.id)}" aria-label="Edit ${safe(item.name)}">✎ Edit</button>
             <button type="button" class="item-action-btn delete-btn" data-delete-item="${safe(item.id)}" aria-label="Remove ${safe(item.name)}" title="Remove from wardrobe">×</button>
           </div>
           <div class="art-swatch">${G.renderGarmentSvg(item)}</div>
@@ -360,9 +449,9 @@
       grid.innerHTML = `
         <div class="empty-state">
           <div class="empty-illustration">${filtered ? '⌕' : '✎'}</div>
-          <h3>${filtered ? 'Nothing found just yet.' : 'Design your first dress or piece in 2D.'}</h3>
-          <p>${filtered ? 'Try another search or category.' : 'Pick a 2D garment template, choose your colours and patterns, and save it to your wardrobe.'}</p>
-          ${filtered ? '' : '<button class="primary-button" id="empty-add"><span>＋</span> Open 2D Dress Studio</button>'}
+          <h3>${filtered ? 'Nothing found just yet.' : 'Design your first dress or piece in 2D & 3D.'}</h3>
+          <p>${filtered ? 'Try another search or category.' : 'Pick a garment template, choose your colours and patterns, view it in 3D, and save it to your wardrobe.'}</p>
+          ${filtered ? '' : '<button class="primary-button" id="empty-add"><span>＋</span> Open Dress Studio</button>'}
         </div>
       `;
       $('#empty-add')?.addEventListener('click', () => studio.openStudio());
@@ -370,6 +459,10 @@
     }
 
     grid.innerHTML = items.map((item, idx) => itemCard(item, idx)).join('');
+
+    if (window.VestIQ3D) {
+      window.VestIQ3D.bindCardTilt($$('.item-card', grid));
+    }
 
     $$('.item-card').forEach(card => {
       card.addEventListener('dragstart', e => {
@@ -380,9 +473,17 @@
       card.addEventListener('dragend', () => card.classList.remove('dragging'));
     });
 
+    $$('[data-quickview-item]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const item = state.items.find(i => i.id === btn.dataset.quickviewItem);
+        if (item) open3DShowcase({ title: item.name, subtitle: `${categoryName(item.category)} · 3D View`, item, isDummy: false });
+      });
+    });
+
     $$('[data-edit-item]').forEach(el => {
       el.addEventListener('click', e => {
-        if (e.target.closest('[data-delete-item]')) return;
+        if (e.target.closest('[data-delete-item]') || e.target.closest('[data-quickview-item]')) return;
         e.stopPropagation();
         const item = state.items.find(i => i.id === el.dataset.editItem);
         if (item) studio.openStudio(item);
@@ -403,6 +504,7 @@
     if (!window.confirm(`Remove “${item.name}” from your wardrobe? It will also be removed from planned outfits.`)) return;
     state.items = state.items.filter(i => i.id !== id);
     state.outfits = state.outfits.map(o => ({ ...o, itemIds: o.itemIds.filter(x => x !== id) }));
+    state.collections = state.collections.map(c => ({ ...c, itemIds: c.itemIds.filter(x => x !== id) }));
     persist('Piece removed from your wardrobe.');
   }
 
@@ -415,7 +517,7 @@
     $('#stat-next').textContent = next ? dateLabel(next.date, { month: 'short', day: 'numeric' }) : '—';
   }
 
-  /* ================== OUTFIT PLANNER & 2D DUMMY ================== */
+  /* ================== OUTFIT PLANNER & 2D/3D DUMMY ================== */
 
   function animateDummySwap(containerEl) {
     containerEl.classList.remove('dummy-animate');
@@ -423,14 +525,25 @@
     containerEl.classList.add('dummy-animate');
   }
 
+  function renderDummyStage(containerEl, items, animate = false) {
+    const dummySvg = G.renderDummyOutfitSvg(items, { face: getDummyFace() });
+    if (state.dummyDim === '3d' && window.VestIQ3D) {
+      window.VestIQ3D.mount3DStage(containerEl, dummySvg, { isDummy: true });
+    } else {
+      containerEl.innerHTML = dummySvg;
+      if (animate) animateDummySwap(containerEl);
+    }
+  }
+
   function openOutfitDialog(date = todayKey(), itemIds = []) {
     $('#outfit-date').value = date;
     $('#outfit-name').value = '';
+    if ($('#outfit-occasion')) $('#outfit-occasion').value = 'Casual';
     const picked = new Set(itemIds);
     const picker = $('#outfit-picker');
 
     if (!state.items.length) {
-      picker.innerHTML = '<div class="picker-item"><span class="picker-meta"><b>Your wardrobe is waiting for its first pieces.</b><small>Design pieces in 2D before planning an outfit.</small></span></div>';
+      picker.innerHTML = '<div class="picker-item"><span class="picker-meta"><b>Your wardrobe is waiting for its first pieces.</b><small>Design pieces in the Studio before planning an outfit.</small></span></div>';
     } else {
       picker.innerHTML = state.items
         .slice()
@@ -450,6 +563,7 @@
         }).join('');
     }
     syncDummyFaceButtons();
+    syncDummyDimButtons();
     updatePickedCount(false);
     $$('#outfit-picker input').forEach(input => input.addEventListener('change', () => updatePickedCount(true)));
     $('#outfit-dialog').showModal();
@@ -459,12 +573,10 @@
     const pickedIds = $$('#outfit-picker input:checked').map(i => i.value);
     const pickedItems = pickedIds.map(id => state.items.find(i => i.id === id)).filter(Boolean);
     $('#picked-count').textContent = `${pickedItems.length} selected`;
-    const preview = $('#outfit-dummy-preview');
-    preview.innerHTML = G.renderDummyOutfitSvg(pickedItems, { face: getDummyFace() });
-    if (animate) animateDummySwap(preview);
+    renderDummyStage($('#outfit-dummy-preview'), pickedItems, animate);
     $('#outfit-dummy-caption').textContent = pickedItems.length
       ? `Wearing: ${pickedItems.map(i => i.name).join(' · ')}`
-      : 'Select pieces on the left to dress the 2D dummy.';
+      : 'Select pieces on the left to dress the dummy.';
   }
 
   function openDayDialog(date, preferredOutfitId = null) {
@@ -472,6 +584,7 @@
     state.selectedDayOutfitId = preferredOutfitId;
     $('#day-dialog-title').textContent = dateLabel(date);
     syncDummyFaceButtons();
+    syncDummyDimButtons();
     renderDayOutfits(false);
     $('#day-dialog').showModal();
   }
@@ -485,9 +598,7 @@
       ? activeOutfit.itemIds.map(id => state.items.find(i => i.id === id)).filter(Boolean)
       : [];
 
-    const dayPreview = $('#day-dummy-preview');
-    dayPreview.innerHTML = G.renderDummyOutfitSvg(activePieces, { face: getDummyFace() });
-    if (animateDummy) animateDummySwap(dayPreview);
+    renderDummyStage($('#day-dummy-preview'), activePieces, animateDummy);
 
     $('#day-dummy-caption').textContent = activeOutfit
       ? (activePieces.length
@@ -504,9 +615,12 @@
               <div class="day-outfit-head">
                 <div class="outfit-copy">
                   <b>${safe(o.name)}</b>
-                  ${isActive ? '<span class="on-dummy-badge">On 2D dummy</span>' : ''}
+                  ${isActive ? '<span class="on-dummy-badge">On dummy</span>' : ''}
                 </div>
-                <button type="button" class="remove-outfit" data-remove-outfit="${safe(o.id)}">Remove</button>
+                <div class="day-row-actions">
+                  <button type="button" class="save-col-btn" data-save-collection="${safe(o.id)}" title="Save this match to Collections">★ Save</button>
+                  <button type="button" class="remove-outfit" data-remove-outfit="${safe(o.id)}">Remove</button>
+                </div>
               </div>
               <div class="day-piece-chips">
                 ${pieces.length
@@ -525,12 +639,18 @@
             </div>
           `;
         }).join('')
-      : '<div class="empty-state" style="padding:28px 12px"><div class="empty-illustration">◷</div><h3>No outfit planned yet</h3><p>Pick a look for this day and see the 2D dummy wear it.</p></div>';
+      : '<div class="empty-state" style="padding:28px 12px"><div class="empty-illustration">◷</div><h3>No outfit planned yet</h3><p>Pick a look for this day and see the dummy wear it.</p></div>';
 
     $$('[data-select-outfit]').forEach(row => row.addEventListener('click', e => {
       if (e.target.closest('button')) return;
       state.selectedDayOutfitId = row.dataset.selectOutfit;
       renderDayOutfits(true);
+    }));
+
+    $$('[data-save-collection]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const o = state.outfits.find(x => x.id === btn.dataset.saveCollection);
+      if (o) collections.saveMatch(o.name, o.itemIds, o.occasion || 'Casual');
     }));
 
     $$('[data-remove-piece]').forEach(btn => btn.addEventListener('click', e => {
@@ -614,7 +734,7 @@
       const dots = pieces.slice(0, 5).map(i => `<i style="background:${itemPrimaryHex(i)}"></i>`).join('');
       return `<div class="day-outfit-card" data-date="${date}" data-outfit-id="${safe(o.id)}"><div class="day-outfit-name">${safe(o.name)}</div><div class="scheduled-pieces">${dots}</div><div class="day-outfit-meta">${pieces.length} piece${pieces.length === 1 ? '' : 's'}</div></div>`;
     }).join('');
-    const hintText = outfits.length ? '👁 tap to view on 2D dummy' : '＋ plan a look';
+    const hintText = outfits.length ? '👁 tap to view on dummy' : '＋ plan a look';
     return `<div class="day-cell ${today ? 'today' : ''} ${otherMonth ? 'other-month' : ''}" data-date="${date}"><div class="day-number">${d.getDate()}</div>${cards}<div class="day-add-hint">${hintText}</div></div>`;
   }
 
@@ -643,10 +763,11 @@
   function exportData() {
     const payload = {
       app: 'VestIQ',
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       items: state.items,
       outfits: state.outfits,
+      collections: state.collections,
       user: state.user,
       theme: state.theme
     };
@@ -675,6 +796,9 @@
       state.items = data.items.map(i => ({ ...i, createdAt: Number(i.createdAt) || Date.now() }));
       const validIds = new Set(state.items.map(i => i.id));
       state.outfits = data.outfits.map(o => ({ ...o, itemIds: o.itemIds.filter(id => validIds.has(id)) }));
+      state.collections = Array.isArray(data.collections)
+        ? data.collections.map(c => ({ ...c, itemIds: (c.itemIds || []).filter(id => validIds.has(id)) }))
+        : [];
       if (data.user && typeof data.user === 'object') state.user = { ...DEFAULT_USER, ...data.user };
       if (data.theme && typeof data.theme === 'object') {
         state.theme = { ...DEFAULT_THEME, ...data.theme };
@@ -704,9 +828,14 @@
 
     $('#mobile-menu').addEventListener('click', () => $('.sidebar').classList.toggle('open'));
     studio.bindStudioEvents();
+    collections.bindCollectionEvents();
 
     $$('[data-dummy-face]').forEach(btn => {
       btn.addEventListener('click', () => setDummyFace(btn.dataset.dummyFace));
+    });
+
+    $$('[data-dummy-dim]').forEach(btn => {
+      btn.addEventListener('click', () => setDummyDim(btn.dataset.dummyDim));
     });
 
     $$('[data-close]').forEach(b => b.addEventListener('click', () => $('#' + b.dataset.close).close()));
@@ -720,6 +849,13 @@
       openOutfitDialog(date);
     });
 
+    $('#outfit-save-collection-btn')?.addEventListener('click', () => {
+      const ids = $$('#outfit-picker input:checked').map(i => i.value);
+      const name = $('#outfit-name').value.trim() || 'Favourite Look';
+      const occasion = $('#outfit-occasion')?.value || 'Casual';
+      collections.saveMatch(name, ids, occasion);
+    });
+
     $('#outfit-form').addEventListener('submit', e => {
       e.preventDefault();
       if (!state.items.length) { toast('Add a few pieces to your wardrobe first.'); return; }
@@ -727,7 +863,8 @@
       if (!ids.length) { toast('Choose at least one piece for this outfit.'); return; }
       const date = $('#outfit-date').value;
       if (!date) { toast('Choose a date for your outfit.'); return; }
-      state.outfits.push({ id: newId(), name: $('#outfit-name').value.trim(), date, itemIds: ids });
+      const occasion = $('#outfit-occasion')?.value || 'Casual';
+      state.outfits.push({ id: newId(), name: $('#outfit-name').value.trim(), occasion, date, itemIds: ids });
       $('#outfit-dialog').close();
       state.cursor = state.calendarView === 'week' ? startOfWeek(fromKey(date)) : fromKey(date);
       persist('Your outfit is on the calendar.');
@@ -802,6 +939,7 @@
       const localData = await readWorkspace(state.db);
       state.items = Array.isArray(localData.items) ? localData.items : [];
       state.outfits = Array.isArray(localData.outfits) ? localData.outfits : [];
+      state.collections = Array.isArray(localData.collections) ? localData.collections : [];
       if (localData.user) state.user = { ...DEFAULT_USER, ...localData.user };
       if (localData.theme) state.theme = { ...DEFAULT_THEME, ...localData.theme };
     } catch {
@@ -814,12 +952,13 @@
       if (res.ok) {
         state.backendAvailable = true;
         const remote = await res.json();
-        const remoteHasData = (remote.items?.length || 0) > 0 || (remote.outfits?.length || 0) > 0;
-        const localHasData = state.items.length > 0 || state.outfits.length > 0;
+        const remoteHasData = (remote.items?.length || 0) > 0 || (remote.outfits?.length || 0) > 0 || (remote.collections?.length || 0) > 0;
+        const localHasData = state.items.length > 0 || state.outfits.length > 0 || state.collections.length > 0;
 
         if (remoteHasData) {
           state.items = remote.items || [];
           state.outfits = remote.outfits || [];
+          state.collections = remote.collections || [];
         } else if (localHasData) {
           await syncBackendWorkspace();
         }
