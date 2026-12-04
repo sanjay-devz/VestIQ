@@ -1898,6 +1898,13 @@ html[data-theme-mode="midnight"] .auth-showcase {
   letter-spacing: 0.4px;
 }
 
+.auth-field > label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
 .auth-field input {
   width: 100%;
   border: 1px solid var(--line);
@@ -1924,28 +1931,42 @@ html[data-theme-mode="midnight"] .auth-showcase {
 
 .password-input-wrap {
   position: relative;
+  width: 100%;
   display: flex;
   align-items: center;
 }
 
 .password-input-wrap input {
-  padding-right: 58px;
+  width: 100%;
+  padding-right: 64px;
 }
 
 .pw-toggle-btn {
   position: absolute;
   right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  appearance: none;
+  -webkit-appearance: none;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--muted);
   border-radius: 6px;
-  padding: 4px 8px;
-  font: 600 10px var(--sans);
+  padding: 4px 9px;
+  font: 600 10px/1.2 var(--sans);
   cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background-color .15s ease;
 }
-.pw-toggle-btn:hover {
+.pw-toggle-btn:hover,
+.pw-toggle-btn[aria-pressed="true"] {
   color: var(--green);
   border-color: var(--green);
+  background: var(--accent-soft);
+}
+.pw-toggle-btn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
 }
 
 .auth-form-row {
