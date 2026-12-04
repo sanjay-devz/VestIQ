@@ -12,9 +12,9 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 DB_PATH = DATA_DIR / "vestiq.db"
 
 DEFAULT_USER = {
-    "name": "Sanjana",
+    "name": "human",
     "role": "Personal Wardrobe",
-    "email": "sanjana@vestiq.local",
+    "email": "human@vestiq.local",
 }
 
 DEFAULT_THEME = {
