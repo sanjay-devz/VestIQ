@@ -9,10 +9,181 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/frontend/css/styles.css?v=vestiq-8" />
+  <link rel="stylesheet" href="/frontend/css/styles.css?v=vestiq-9" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Authentication Gate (always visible until session + account workspace resolve) -->
+  <div class="auth-gate" id="auth-gate">
+    <div class="auth-layout">
+      <section class="auth-showcase" aria-hidden="true">
+        <div class="auth-brand">
+          <img class="brand-logo" src="/assets/vestiq-logo.png" alt="VestIQ circular logo" />
+          <div class="brand-text">
+            <span class="brand-name">Vest<span class="brand-accent">IQ</span></span>
+            <span class="brand-sub">WARDROBE STUDIO</span>
+          </div>
+        </div>
+        <div class="auth-showcase-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL STYLE, SYNCED</div>
+          <h1>A calm studio for every piece you wear<span class="heading-period">.</span></h1>
+          <p>Sign in to design garments in 2D and 3D, plan weekly outfits on your dummy, and keep your collections private across every device.</p>
+          <ul class="auth-feature-list">
+            <li><span>✎</span> 52+ customizable multi-zone garment silhouettes &amp; patterns</li>
+            <li><span>▤</span> Interactive 2D/3D dummy try-on &amp; weekly outfit planner</li>
+            <li><span>★</span> Private per-account cloud storage secured with Row Level Security</li>
+          </ul>
+        </div>
+        <div class="auth-showcase-palette">
+          <span class="auth-swatch-pill" style="--sw:#526b56">Sage Linen</span>
+          <span class="auth-swatch-pill" style="--sw:#a85443">Terracotta</span>
+          <span class="auth-swatch-pill" style="--sw:#3f567a">Indigo</span>
+        </div>
+      </section>
+
+      <section class="auth-card" aria-label="Account authentication">
+        <div class="auth-card-mobile-brand">
+          <img class="brand-logo" src="/assets/vestiq-logo.png" alt="VestIQ circular logo" />
+          <div class="brand-text">
+            <span class="brand-name">Vest<span class="brand-accent">IQ</span></span>
+            <span class="brand-sub">WARDROBE STUDIO</span>
+          </div>
+        </div>
+
+        <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-tab active" data-auth-tab="signin" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <div class="auth-banner" id="auth-banner" role="alert" hidden></div>
+
+        <div class="auth-load-error-actions" id="auth-load-error-actions" hidden>
+          <button type="button" class="primary-button full-button" id="auth-retry-sync">Retry loading workspace</button>
+          <button type="button" class="secondary-button full-button" id="auth-retry-signout">Sign out</button>
+        </div>
+
+        <!-- Sign In Panel -->
+        <div class="auth-panel" id="auth-panel-signin">
+          <div class="auth-panel-head">
+            <h2>Welcome back</h2>
+            <p>Sign in to open your private VestIQ wardrobe.</p>
+          </div>
+          <form class="auth-form" id="auth-signin-form" novalidate>
+            <label class="auth-field">Email address
+              <input id="signin-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            </label>
+            <label class="auth-field">Password
+              <div class="password-input-wrap">
+                <input id="signin-password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+                <button type="button" class="pw-toggle-btn" data-toggle-pw="signin-password" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+            </label>
+            <div class="auth-form-row">
+              <button type="button" class="auth-link-btn" id="auth-forgot-link">Forgot password?</button>
+            </div>
+            <button type="submit" class="primary-button full-button auth-submit-btn" id="auth-signin-submit">Sign in to VestIQ</button>
+          </form>
+        </div>
+
+        <!-- Create Account Panel -->
+        <div class="auth-panel" id="auth-panel-signup" hidden>
+          <div class="auth-panel-head">
+            <h2>Create your wardrobe</h2>
+            <p>Start a private account synced across your devices.</p>
+          </div>
+          <form class="auth-form" id="auth-signup-form" novalidate>
+            <label class="auth-field">Your name <span class="optional">OPTIONAL</span>
+              <input id="signup-name" type="text" autocomplete="name" placeholder="e.g. Sanjay" maxlength="40" />
+            </label>
+            <label class="auth-field">Email address
+              <input id="signup-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            </label>
+            <label class="auth-field">Password
+              <div class="password-input-wrap">
+                <input id="signup-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8" />
+                <button type="button" class="pw-toggle-btn" data-toggle-pw="signup-password" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <small class="auth-field-hint">Use at least 8 characters. Keep your credentials private.</small>
+            </label>
+            <label class="auth-field">Confirm password
+              <div class="password-input-wrap">
+                <input id="signup-password-confirm" type="password" autocomplete="new-password" placeholder="Re-enter your password" required minlength="8" />
+                <button type="button" class="pw-toggle-pw" data-toggle-pw="signup-password-confirm" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+            </label>
+            <button type="submit" class="primary-button full-button auth-submit-btn" id="auth-signup-submit">Create account</button>
+          </form>
+        </div>
+
+        <!-- Reset Password Panel -->
+        <div class="auth-panel" id="auth-panel-reset" hidden>
+          <div class="auth-panel-head">
+            <h2>Reset password</h2>
+            <p>Enter your account email and we will send you a secure reset link.</p>
+          </div>
+          <form class="auth-form" id="auth-reset-form" novalidate>
+            <label class="auth-field">Email address
+              <input id="reset-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            </label>
+            <button type="submit" class="primary-button full-button auth-submit-btn" id="auth-reset-submit">Send reset link</button>
+            <button type="button" class="secondary-button full-button" data-auth-nav="signin">Back to Sign In</button>
+          </form>
+        </div>
+
+        <!-- Email Confirmation Pending Panel -->
+        <div class="auth-panel" id="auth-panel-verify" hidden>
+          <div class="auth-verify-card">
+            <div class="auth-verify-icon">✉</div>
+            <h2>Check your inbox</h2>
+            <p>We sent a confirmation link to <strong id="auth-verify-email">your email</strong>. Open the link to verify your account, then return here to sign in.</p>
+            <div class="auth-verify-actions">
+              <button type="button" class="primary-button full-button" id="auth-resend-verify">Resend confirmation email</button>
+              <button type="button" class="secondary-button full-button" data-auth-nav="signin">Back to Sign In</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recovery New Password Panel -->
+        <div class="auth-panel" id="auth-panel-recovery" hidden>
+          <div class="auth-panel-head">
+            <h2>Choose a new password</h2>
+            <p>Enter a new password to complete your recovery and open your wardrobe.</p>
+          </div>
+          <form class="auth-form" id="auth-recovery-form" novalidate>
+            <label class="auth-field">New password
+              <div class="password-input-wrap">
+                <input id="recovery-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8" />
+                <button type="button" class="pw-toggle-pw" data-toggle-pw="recovery-password" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+            </label>
+            <label class="auth-field">Confirm new password
+              <div class="password-input-wrap">
+                <input id="recovery-password-confirm" type="password" autocomplete="new-password" placeholder="Re-enter your new password" required minlength="8" />
+                <button type="button" class="pw-toggle-pw" data-toggle-pw="recovery-password-confirm" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+            </label>
+            <button type="submit" class="primary-button full-button auth-submit-btn" id="auth-recovery-submit">Update password &amp; continue</button>
+          </form>
+        </div>
+
+        <!-- Configuration Missing / Error Panel -->
+        <div class="auth-panel" id="auth-panel-config-error" hidden>
+          <div class="auth-verify-card">
+            <div class="auth-verify-icon is-warn">⚙</div>
+            <h2>Cloud setup required</h2>
+            <p id="auth-config-error-detail">Supabase URL and publishable key are not configured for this deployment.</p>
+            <div class="auth-setup-checklist">
+              <div>1. Run <code>supabase/migrations/001_wardrobe_workspaces.sql</code> in Supabase SQL Editor.</div>
+              <div>2. Set <code>SUPABASE_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code> in Vercel (or local <code>.env</code>).</div>
+              <div>3. Redeploy so <code>scripts/build-config.mjs</code> writes public client config.</div>
+            </div>
+            <button type="button" class="secondary-button full-button" id="auth-use-dev-sqlite" hidden>Continue in Development-Only Local SQLite Mode</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="VestIQ home">
         <img class="brand-logo" src="/assets/vestiq-logo.png" alt="VestIQ circular logo" />
@@ -51,7 +222,9 @@
             <span id="sidebar-user-meta">Personal Wardrobe</span>
           </div>
           <button type="button" class="profile-edit-btn" id="edit-profile-btn" title="Edit user details" aria-label="Edit user details">✎</button>
+          <button type="button" class="profile-edit-btn signout-btn" id="sidebar-signout-btn" title="Sign out" aria-label="Sign out">⎋</button>
         </div>
+        <div class="sync-mode-badge" id="sync-mode-badge" hidden></div>
 
         <div class="theme-settings-card">
           <div class="theme-settings-head">
@@ -82,6 +255,7 @@
           <button class="icon-button" id="import-button" title="Restore backup" aria-label="Restore backup">↧</button>
           <input type="file" id="import-file" accept="application/json,.json" hidden>
           <button type="button" class="avatar" id="topbar-avatar" title="Edit user details" aria-label="User profile">S</button>
+          <button type="button" class="secondary-button topbar-signout-btn" id="topbar-signout-btn" title="Sign out of VestIQ" hidden>Sign out</button>
         </div>
       </header>
 
@@ -448,20 +622,44 @@
     </form>
   </dialog>
 
+  <!-- Legacy Browser Data Import Dialog (only offered when signed-in user has no cloud row yet) -->
+  <dialog id="legacy-import-dialog" class="app-dialog">
+    <div class="legacy-dialog-inner">
+      <div class="dialog-head">
+        <div><div class="eyebrow">EXISTING BROWSER DATA FOUND</div><h2>Import local wardrobe?</h2></div>
+      </div>
+      <p class="legacy-import-copy">
+        Your cloud account is empty, and this browser still has an older local VestIQ wardrobe (<strong id="legacy-import-summary">0 pieces</strong>). Choose whether to import it into your account or start fresh.
+      </p>
+      <label class="legacy-clear-row">
+        <input type="checkbox" id="legacy-clear-local" />
+        <span>Clear the legacy browser-only copy after importing</span>
+      </label>
+      <div class="dialog-actions dialog-actions-split">
+        <button type="button" class="secondary-button" id="legacy-import-skip">Start with an empty workspace</button>
+        <button type="button" class="primary-button" id="legacy-import-confirm">Import into my account</button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status"></div>
-  <!-- Interactive Frameworks: React 18, GSAP 3 Animation Framework, Three.js WebGL 3D -->
+  <!-- Interactive Frameworks: Supabase JS v2, React 18, GSAP 3 Animation Framework, Three.js WebGL 3D -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 
-  <script src="/frontend/js/garments-data.js?v=vestiq-8"></script>
-  <script src="/frontend/js/dummy.js?v=vestiq-8"></script>
-  <script src="/frontend/js/animations.js?v=vestiq-8"></script>
-  <script src="/frontend/js/viewer3d.js?v=vestiq-8"></script>
-  <script src="/frontend/js/react-ui.js?v=vestiq-8"></script>
-  <script src="/frontend/js/studio.js?v=vestiq-8"></script>
-  <script src="/frontend/js/collections.js?v=vestiq-8"></script>
-  <script src="/frontend/js/app.js?v=vestiq-8"></script>
+  <script src="/frontend/js/env-config.js?v=vestiq-9"></script>
+  <script src="/frontend/js/garments-data.js?v=vestiq-9"></script>
+  <script src="/frontend/js/dummy.js?v=vestiq-9"></script>
+  <script src="/frontend/js/animations.js?v=vestiq-9"></script>
+  <script src="/frontend/js/viewer3d.js?v=vestiq-9"></script>
+  <script src="/frontend/js/react-ui.js?v=vestiq-9"></script>
+  <script src="/frontend/js/studio.js?v=vestiq-9"></script>
+  <script src="/frontend/js/collections.js?v=vestiq-9"></script>
+  <script src="/frontend/js/cloud-store.js?v=vestiq-9"></script>
+  <script src="/frontend/js/auth.js?v=vestiq-9"></script>
+  <script src="/frontend/js/app.js?v=vestiq-9"></script>
 </body>
 </html>

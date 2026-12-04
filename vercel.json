@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/build-config.mjs",
+  "outputDirectory": ".",
   "rewrites": [
-    { "source": "/", "destination": "/frontend/index.html" }
+    { "source": "/", "destination": "/frontend/index.html" },
+    { "source": "/auth/callback", "destination": "/frontend/index.html" }
   ]
 }

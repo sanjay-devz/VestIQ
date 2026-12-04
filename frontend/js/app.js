@@ -35,8 +35,27 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
-  const DEFAULT_USER = { name: 'Sanjay', role: 'Personal Wardrobe', email: 'sanjay@vestiq.local' };
+  const DEFAULT_USER = { name: 'Member', role: 'Personal Wardrobe', email: '' };
   const DEFAULT_THEME = { mode: 'linen', accent: 'sage', dummyFace: 'boy', styleMode: 'unisex' };
+
+  function buildInitialStudioState(styleMode = 'unisex') {
+    return {
+      editingId: null,
+      styleMode,
+      renderMode: '2d',
+      category: 'dresses',
+      templateType: 'dress',
+      zones: G.buildDefaultZones('dress'),
+      activeZone: 'primary',
+      applyAll: false,
+      hasCustomEdits: false,
+      zoom: 1,
+      showGrid: true,
+      customSketch: null,
+      name: '',
+      notes: ''
+    };
+  }
 
   const state = {
     items: [],
@@ -44,6 +63,9 @@
     collections: [],
     user: { ...DEFAULT_USER },
     theme: { ...DEFAULT_THEME },
+    storageMode: 'unauthenticated',
+    activeUserId: null,
+    activeUserEmail: '',
     backendAvailable: false,
     db: null,
     filter: 'all',
@@ -57,22 +79,7 @@
     selectedDayOutfitId: null,
     dummyDim: '2d',
     toastTimer: null,
-    studio: {
-      editingId: null,
-      styleMode: 'unisex',
-      renderMode: '2d',
-      category: 'dresses',
-      templateType: 'dress',
-      zones: G.buildDefaultZones('dress'),
-      activeZone: 'primary',
-      applyAll: false,
-      hasCustomEdits: false,
-      zoom: 1,
-      showGrid: true,
-      customSketch: null,
-      name: '',
-      notes: ''
-    }
+    studio: buildInitialStudioState('unisex')
   };
 
   function startOfWeek(date) {
@@ -110,20 +117,94 @@
     return CATEGORIES.find(c => c.id === id)?.label || 'Other';
   }
 
-  function toast(message) {
+  function toast(message, isError = false) {
     const el = $('#toast');
     const openDialog = document.querySelector('dialog[open]');
     const host = openDialog || document.body;
     if (el.parentElement !== host) host.appendChild(el);
 
     el.textContent = message;
+    el.classList.toggle('is-error', Boolean(isError));
     el.classList.add('show');
     window.VestIQAnim?.animateToast(el, true);
     clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(() => {
       el.classList.remove('show');
+      el.classList.remove('is-error');
       window.VestIQAnim?.animateToast(el, false);
-    }, 2600);
+    }, isError ? 4200 : 2600);
+  }
+
+  function updateSyncBadge(errorMsg = '') {
+    const badge = $('#sync-mode-badge');
+    const sbSignout = $('#sidebar-signout-btn');
+    const tbSignout = $('#topbar-signout-btn');
+    const isAuthed = state.storageMode === 'supabase' && Boolean(state.activeUserId);
+
+    if (sbSignout) sbSignout.hidden = !isAuthed;
+    if (tbSignout) tbSignout.hidden = !isAuthed;
+
+    if (!badge) return;
+    if (errorMsg) {
+      badge.hidden = false;
+      badge.className = 'sync-mode-badge is-error';
+      badge.textContent = `⚠ ${errorMsg}`;
+      return;
+    }
+    if (state.storageMode === 'supabase') {
+      badge.hidden = false;
+      badge.className = 'sync-mode-badge';
+      badge.textContent = state.activeUserEmail
+        ? `☁ Cloud synced · ${state.activeUserEmail}`
+        : '☁ Cloud synced';
+      return;
+    }
+    if (state.storageMode === 'dev-sqlite') {
+      badge.hidden = false;
+      badge.className = 'sync-mode-badge is-dev';
+      badge.textContent = '⚠ DEV MODE · Local SQLite (No Auth)';
+      return;
+    }
+    badge.hidden = true;
+    badge.textContent = '';
+  }
+
+  function resetInMemoryWorkspace() {
+    $$('dialog[open]').forEach(dlg => {
+      try { dlg.close(); } catch { /* ignore */ }
+    });
+    const toastEl = $('#toast');
+    if (toastEl && toastEl.parentElement !== document.body) {
+      document.body.appendChild(toastEl);
+    }
+
+    state.items = [];
+    state.outfits = [];
+    state.collections = [];
+    state.user = { ...DEFAULT_USER };
+    state.theme = { ...DEFAULT_THEME };
+    state.storageMode = 'unauthenticated';
+    state.activeUserId = null;
+    state.activeUserEmail = '';
+    state.backendAvailable = false;
+    state.filter = 'all';
+    state.collectionFilter = 'All';
+    state.reusingCollectionId = null;
+    state.search = '';
+    state.sort = 'recent';
+    state.selectedDate = null;
+    state.selectedDayOutfitId = null;
+    state.studio = buildInitialStudioState('unisex');
+
+    if ($('#search-input')) $('#search-input').value = '';
+    if ($('#sort-select')) $('#sort-select').value = 'recent';
+    if ($('#studio-form')) $('#studio-form').reset();
+
+    updateSyncBadge();
+    applyTheme();
+    renderUserProfile();
+    render();
+    renderCalendar();
   }
 
   function openDb() {
@@ -166,53 +247,111 @@
     });
   }
 
-  async function syncBackendWorkspace() {
-    if (!state.backendAvailable) return;
-    try {
-      const res = await fetch('/api/workspace', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: state.items,
-          outfits: state.outfits,
-          collections: state.collections,
-          user: state.user,
-          theme: state.theme
-        })
-      });
-      if (res.ok) state.backendAvailable = true;
-    } catch {
-      // Static mode fallback: IndexedDB stays active
+  async function syncDevBackendWorkspace() {
+    if (!state.backendAvailable) {
+      throw new Error('Local SQLite development server is unavailable.');
+    }
+    const res = await fetch('/api/workspace', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: state.items,
+        outfits: state.outfits,
+        collections: state.collections,
+        user: state.user,
+        theme: state.theme
+      })
+    });
+    if (!res.ok) {
+      let msg = `Local server error (${res.status})`;
+      try {
+        const body = await res.json();
+        if (body?.error) msg = body.error;
+      } catch { /* ignore */ }
+      throw new Error(msg);
     }
   }
 
+  const cloudStore = window.createVestIQCloudStore ? window.createVestIQCloudStore() : null;
+
   async function saveWorkspace() {
-    await saveIndexedDb();
-    await syncBackendWorkspace();
+    if (state.storageMode === 'supabase') {
+      if (!cloudStore || !auth || !state.activeUserId) {
+        throw new Error('You must be signed in to save to your cloud wardrobe.');
+      }
+      const payload = {
+        items: state.items,
+        outfits: state.outfits,
+        collections: state.collections,
+        user: state.user,
+        theme: state.theme
+      };
+      const result = await cloudStore.saveWorkspace(
+        auth.getClient(),
+        state.activeUserId,
+        payload,
+        { user: DEFAULT_USER, theme: DEFAULT_THEME }
+      );
+      state.user = result.workspace.user;
+      state.theme = result.workspace.theme;
+      return;
+    }
+
+    if (state.storageMode === 'dev-sqlite') {
+      await saveIndexedDb();
+      await syncDevBackendWorkspace();
+      return;
+    }
+
+    throw new Error('Sign in is required before saving wardrobe data.');
   }
 
   async function saveProfileSettings() {
     state.theme.styleMode = state.studio.styleMode;
-    await saveIndexedDb();
-    if (!state.backendAvailable) return;
-    try {
-      await fetch('/api/profile', {
+    if (state.storageMode === 'supabase') {
+      try {
+        await saveWorkspace();
+        updateSyncBadge();
+        return true;
+      } catch (err) {
+        updateSyncBadge('Save failed');
+        toast(`Could not save settings: ${err?.message || 'Database error.'}`, true);
+        throw err;
+      }
+    }
+
+    if (state.storageMode === 'dev-sqlite') {
+      await saveIndexedDb();
+      if (!state.backendAvailable) return true;
+      const res = await fetch('/api/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user: state.user, theme: state.theme })
       });
-    } catch {
-      // Static mode fallback
+      if (!res.ok) {
+        toast('Could not save settings to local SQLite backend.', true);
+        throw new Error('Failed to save profile settings to local SQLite backend.');
+      }
+      return true;
     }
+
+    throw new Error('Sign in is required before updating settings.');
   }
 
   function persist(message) {
     return saveWorkspace()
       .then(() => {
+        updateSyncBadge();
         render();
         if (message) toast(message);
+        return true;
       })
-      .catch(() => toast('Could not save to this browser. Check available storage.'));
+      .catch(err => {
+        const msg = err?.message || 'Could not save your changes.';
+        updateSyncBadge('Save failed');
+        toast(`Save failed: ${msg}`, true);
+        return false;
+      });
   }
 
   function applyTheme() {
@@ -246,7 +385,7 @@
   function setDummyFace(face) {
     state.theme.dummyFace = face === 'girl' ? 'girl' : 'boy';
     syncDummyFaceButtons();
-    saveProfileSettings();
+    saveProfileSettings().catch(() => { });
     if ($('#outfit-dialog').open) updatePickedCount(true);
     if ($('#day-dialog').open) renderDayOutfits(true);
   }
@@ -259,9 +398,10 @@
   }
 
   function renderUserProfile() {
-    const name = (state.user?.name || 'Sanjay').trim() || 'Sanjay';
-    const role = (state.user?.role || state.user?.email || 'Personal Wardrobe').trim();
-    const initial = name.charAt(0).toUpperCase() || 'S';
+    const fallbackName = state.storageMode === 'dev-sqlite' ? 'Local Dev' : 'Member';
+    const name = (state.user?.name || fallbackName).trim() || fallbackName;
+    const role = (state.user?.role || state.user?.email || state.activeUserEmail || 'Personal Wardrobe').trim();
+    const initial = name.charAt(0).toUpperCase() || 'M';
     $('#sidebar-user-name').textContent = name;
     $('#sidebar-user-meta').textContent = role;
     $('#sidebar-user-avatar').textContent = initial;
@@ -649,15 +789,15 @@
 
     $('#day-dummy-caption').textContent = activeOutfit
       ? (activePieces.length
-          ? `${activeOutfit.name} — ${activePieces.map(i => i.name).join(' · ')}`
-          : `${activeOutfit.name} — no pieces selected yet`)
+        ? `${activeOutfit.name} — ${activePieces.map(i => i.name).join(' · ')}`
+        : `${activeOutfit.name} — no pieces selected yet`)
       : 'No outfit scheduled for this day yet.';
 
     $('#day-outfits').innerHTML = outfits.length
       ? outfits.map(o => {
-          const isActive = o.id === activeOutfit?.id;
-          const pieces = o.itemIds.map(id => state.items.find(i => i.id === id)).filter(Boolean);
-          return `
+        const isActive = o.id === activeOutfit?.id;
+        const pieces = o.itemIds.map(id => state.items.find(i => i.id === id)).filter(Boolean);
+        return `
             <div class="day-outfit-row ${isActive ? 'active' : ''}" data-select-outfit="${safe(o.id)}">
               <div class="day-outfit-head">
                 <div class="outfit-copy">
@@ -671,7 +811,7 @@
               </div>
               <div class="day-piece-chips">
                 ${pieces.length
-                  ? pieces.map(p => `
+            ? pieces.map(p => `
                       <div class="day-piece-chip">
                         <span class="day-piece-thumb">${G.renderGarmentSvg(p)}</span>
                         <span class="day-piece-info">
@@ -681,11 +821,11 @@
                         <button type="button" class="chip-remove-btn" data-remove-piece="${safe(p.id)}" data-outfit-id="${safe(o.id)}" title="Remove piece from look" aria-label="Remove ${safe(p.name)} from ${safe(o.name)}">×</button>
                       </div>
                     `).join('')
-                  : '<small class="empty-pieces-note">No pieces in this look yet.</small>'}
+            : '<small class="empty-pieces-note">No pieces in this look yet.</small>'}
               </div>
             </div>
           `;
-        }).join('')
+      }).join('')
       : '<div class="empty-state" style="padding:28px 12px"><div class="empty-illustration">◷</div><h3>No outfit planned yet</h3><p>Pick a look for this day and see the dummy wear it.</p></div>';
 
     $$('[data-select-outfit]').forEach(row => row.addEventListener('click', e => {
@@ -700,8 +840,13 @@
       if (o) {
         const saved = collections.saveMatch(o.name, o.itemIds, o.occasion || 'Casual');
         if (saved) {
-          btn.textContent = '★ Saved';
-          btn.disabled = true;
+          const waitSave = saved._savePromise || Promise.resolve(true);
+          waitSave.then(ok => {
+            if (ok) {
+              btn.textContent = '★ Saved';
+              btn.disabled = true;
+            }
+          });
         }
       }
     }));
@@ -861,25 +1006,45 @@
         throw new Error('That file does not look like a VestIQ wardrobe backup.');
       }
       if (!window.confirm(`Restore ${data.items.length} pieces and ${data.outfits.length} planned outfits? This replaces your current wardrobe.`)) return;
-      state.items = data.items.map(i => ({ ...i, createdAt: Number(i.createdAt) || Date.now() }));
-      const validIds = new Set(state.items.map(i => i.id));
-      state.outfits = data.outfits.map(o => ({ ...o, itemIds: o.itemIds.filter(id => validIds.has(id)) }));
-      state.collections = Array.isArray(data.collections)
-        ? data.collections.map(c => ({ ...c, itemIds: (c.itemIds || []).filter(id => validIds.has(id)) }))
-        : [];
-      if (data.user && typeof data.user === 'object') state.user = { ...DEFAULT_USER, ...data.user };
-      if (data.theme && typeof data.theme === 'object') {
-        state.theme = { ...DEFAULT_THEME, ...data.theme };
-        state.studio.styleMode = state.theme.styleMode || 'unisex';
+      const prevSnapshot = clone({
+        items: state.items,
+        outfits: state.outfits,
+        collections: state.collections,
+        user: state.user,
+        theme: state.theme,
+        styleMode: state.studio.styleMode
+      });
+      try {
+        state.items = data.items.map(i => ({ ...i, createdAt: Number(i.createdAt) || Date.now() }));
+        const validIds = new Set(state.items.map(i => i.id));
+        state.outfits = data.outfits.map(o => ({ ...o, itemIds: o.itemIds.filter(id => validIds.has(id)) }));
+        state.collections = Array.isArray(data.collections)
+          ? data.collections.map(c => ({ ...c, itemIds: (c.itemIds || []).filter(id => validIds.has(id)) }))
+          : [];
+        if (data.user && typeof data.user === 'object') state.user = { ...DEFAULT_USER, ...data.user };
+        if (data.theme && typeof data.theme === 'object') {
+          state.theme = { ...DEFAULT_THEME, ...data.theme };
+          state.studio.styleMode = state.theme.styleMode || 'unisex';
+        }
+        await saveWorkspace();
+        updateSyncBadge();
+        applyTheme();
+        renderUserProfile();
+        render();
+        renderCalendar();
+        toast('Your VestIQ wardrobe has been restored.');
+      } catch (saveErr) {
+        state.items = prevSnapshot.items;
+        state.outfits = prevSnapshot.outfits;
+        state.collections = prevSnapshot.collections;
+        state.user = prevSnapshot.user;
+        state.theme = prevSnapshot.theme;
+        state.studio.styleMode = prevSnapshot.styleMode;
+        updateSyncBadge('Save failed');
+        toast(`Restore failed: ${saveErr.message || 'Could not save restored backup.'}`, true);
       }
-      await saveWorkspace();
-      applyTheme();
-      renderUserProfile();
-      render();
-      renderCalendar();
-      toast('Your VestIQ wardrobe has been restored.');
     } catch (err) {
-      toast(err.message || 'Could not read that backup file.');
+      toast(err.message || 'Could not read that backup file.', true);
     }
   }
 
@@ -928,7 +1093,10 @@
       openOutfitDialog(date);
     });
 
-    $('#outfit-save-collection-btn')?.addEventListener('click', () => {
+    $('#sidebar-signout-btn')?.addEventListener('click', () => auth.signOut());
+    $('#topbar-signout-btn')?.addEventListener('click', () => auth.signOut());
+
+    $('#outfit-save-collection-btn')?.addEventListener('click', async () => {
       if (!state.items.length) {
         toast('Add pieces in the Studio first before saving a match.');
         return;
@@ -942,12 +1110,15 @@
       const occasion = $('#outfit-occasion')?.value || 'Casual';
       const saved = collections.saveMatch(name, ids, occasion);
       if (saved) {
-        $('#outfit-dialog').close();
-        switchView('collections');
+        const ok = saved._savePromise ? await saved._savePromise : true;
+        if (ok) {
+          $('#outfit-dialog').close();
+          switchView('collections');
+        }
       }
     });
 
-    $('#outfit-form').addEventListener('submit', e => {
+    $('#outfit-form').addEventListener('submit', async e => {
       e.preventDefault();
       if (!state.items.length) { toast('Add a few pieces to your wardrobe first.'); return; }
       const ids = $$('#outfit-picker input:checked').map(i => i.value);
@@ -956,11 +1127,16 @@
       if (!date) { toast('Choose a date for your outfit.'); return; }
       const occasion = $('#outfit-occasion')?.value || 'Casual';
       const name = $('#outfit-name').value.trim() || `${occasion} Look`;
-      state.outfits.push({ id: newId(), name, occasion, date, itemIds: ids });
-      $('#outfit-dialog').close();
-      state.cursor = state.calendarView === 'week' ? startOfWeek(fromKey(date)) : fromKey(date);
-      persist('Your outfit is on the calendar.');
-      switchView('planner');
+      const entry = { id: newId(), name, occasion, date, itemIds: ids };
+      state.outfits.push(entry);
+      const ok = await persist('Your outfit is on the calendar.');
+      if (ok) {
+        $('#outfit-dialog').close();
+        state.cursor = state.calendarView === 'week' ? startOfWeek(fromKey(date)) : fromKey(date);
+        switchView('planner');
+      } else {
+        state.outfits = state.outfits.filter(o => o.id !== entry.id);
+      }
     });
 
     $('#today-button').addEventListener('click', () => {
@@ -992,30 +1168,47 @@
 
     $('#profile-form').addEventListener('submit', async e => {
       e.preventDefault();
+      const prevUser = clone(state.user);
       state.user = {
-        name: $('#profile-name-input').value.trim() || 'Sanjay',
+        name: $('#profile-name-input').value.trim() || prevUser.name || 'Member',
         role: $('#profile-role-input').value.trim() || 'Personal Wardrobe',
         email: $('#profile-email-input').value.trim()
       };
-      $('#profile-dialog').close();
-      renderUserProfile();
-      await saveProfileSettings();
-      toast('User details updated.');
+      try {
+        await saveProfileSettings();
+        $('#profile-dialog').close();
+        renderUserProfile();
+        toast('User details updated.');
+      } catch {
+        state.user = prevUser;
+      }
     });
 
     $$('.theme-mode-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
+        const prevMode = state.theme.mode;
         state.theme.mode = btn.dataset.mode;
         applyTheme();
-        await saveProfileSettings();
+        try {
+          await saveProfileSettings();
+        } catch {
+          state.theme.mode = prevMode;
+          applyTheme();
+        }
       });
     });
 
     $$('.theme-accent-dot').forEach(dot => {
       dot.addEventListener('click', async () => {
+        const prevAccent = state.theme.accent;
         state.theme.accent = dot.dataset.accent;
         applyTheme();
-        await saveProfileSettings();
+        try {
+          await saveProfileSettings();
+        } catch {
+          state.theme.accent = prevAccent;
+          applyTheme();
+        }
       });
     });
 
@@ -1024,21 +1217,186 @@
     });
   }
 
-  async function init() {
-    bindEvents();
+  function applyWorkspaceData(ws, fallbackUser) {
+    const clean = cloudStore
+      ? cloudStore.sanitizeWorkspacePayload(ws, { user: fallbackUser || DEFAULT_USER, theme: DEFAULT_THEME })
+      : ws;
+    state.items = Array.isArray(clean.items) ? clean.items : [];
+    state.outfits = Array.isArray(clean.outfits) ? clean.outfits : [];
+    state.collections = Array.isArray(clean.collections) ? clean.collections : [];
+    state.user = {
+      ...(fallbackUser || DEFAULT_USER),
+      ...(clean.user || {}),
+      name: (clean.user?.name || fallbackUser?.name || DEFAULT_USER.name),
+      email: (clean.user?.email || fallbackUser?.email || DEFAULT_USER.email)
+    };
+    state.theme = { ...DEFAULT_THEME, ...(clean.theme || {}) };
+    state.studio = buildInitialStudioState(state.theme.styleMode || 'unisex');
+  }
+
+  function promptLegacyImport(legacyInfo, accountUser) {
+    const dlg = $('#legacy-import-dialog');
+    const summaryEl = $('#legacy-import-summary');
+    const clearCheckbox = $('#legacy-clear-local');
+    const confirmBtn = $('#legacy-import-confirm');
+    const skipBtn = $('#legacy-import-skip');
+    if (!dlg || !confirmBtn || !skipBtn) return;
+
+    const itemN = legacyInfo.data.items?.length || 0;
+    const outfitN = legacyInfo.data.outfits?.length || 0;
+    const colN = legacyInfo.data.collections?.length || 0;
+    if (summaryEl) {
+      summaryEl.textContent = `${itemN} piece${itemN === 1 ? '' : 's'}, ${outfitN} planned outfit${outfitN === 1 ? '' : 's'}, ${colN} collection${colN === 1 ? '' : 's'}`;
+    }
+    if (clearCheckbox) clearCheckbox.checked = false;
+
+    const setBusy = busy => {
+      confirmBtn.disabled = busy;
+      skipBtn.disabled = busy;
+    };
+
+    confirmBtn.onclick = async () => {
+      setBusy(true);
+      try {
+        const imported = cloudStore.sanitizeWorkspacePayload(
+          {
+            items: legacyInfo.data.items || [],
+            outfits: legacyInfo.data.outfits || [],
+            collections: legacyInfo.data.collections || [],
+            user: {
+              ...(legacyInfo.data.user || {}),
+              name: legacyInfo.data.user?.name || accountUser.name,
+              email: accountUser.email || legacyInfo.data.user?.email || ''
+            },
+            theme: legacyInfo.data.theme || DEFAULT_THEME
+          },
+          { user: accountUser, theme: DEFAULT_THEME }
+        );
+        await cloudStore.saveWorkspace(auth.getClient(), state.activeUserId, imported, {
+          user: accountUser,
+          theme: DEFAULT_THEME
+        });
+        if (clearCheckbox?.checked && legacyInfo.db) {
+          try { await cloudStore.clearLegacyIndexedDb(legacyInfo.db); } catch { /* non-fatal */ }
+        }
+        applyWorkspaceData(imported, accountUser);
+        applyTheme();
+        renderUserProfile();
+        render();
+        renderCalendar();
+        updateSyncBadge();
+        dlg.close();
+        toast('Browser wardrobe imported into your cloud account.');
+      } catch (err) {
+        toast(`Import failed: ${err?.message || 'Could not save to Supabase.'}`, true);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    skipBtn.onclick = async () => {
+      setBusy(true);
+      try {
+        const emptyPayload = {
+          items: [],
+          outfits: [],
+          collections: [],
+          user: accountUser,
+          theme: { ...DEFAULT_THEME }
+        };
+        await cloudStore.saveWorkspace(auth.getClient(), state.activeUserId, emptyPayload, {
+          user: accountUser,
+          theme: DEFAULT_THEME
+        });
+        dlg.close();
+        toast('Started with an empty cloud wardrobe.');
+      } catch (err) {
+        toast(`Could not initialize cloud wardrobe: ${err?.message || 'Supabase error.'}`, true);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    dlg.showModal();
+    window.VestIQAnim?.animateModalOpen(dlg);
+  }
+
+  async function handleSupabaseSession(session, isStale) {
+    const user = session.user;
+    if (state.activeUserId && state.activeUserId !== user.id) {
+      resetInMemoryWorkspace();
+    } else if (state.storageMode === 'dev-sqlite') {
+      resetInMemoryWorkspace();
+    }
+
+    const accountUser = {
+      name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Member',
+      role: 'Personal Wardrobe',
+      email: user.email || ''
+    };
+
+    try {
+      const cloud = await cloudStore.loadWorkspace(auth.getClient(), user.id, {
+        user: accountUser,
+        theme: DEFAULT_THEME
+      });
+      if (isStale()) return;
+
+      state.storageMode = 'supabase';
+      state.activeUserId = user.id;
+      state.activeUserEmail = user.email || '';
+
+      if (cloud.exists) {
+        applyWorkspaceData(cloud.workspace, accountUser);
+        auth.setLoadErrorActions(false);
+        auth.showAuthGate(false);
+        updateSyncBadge();
+        applyTheme();
+        renderUserProfile();
+        render();
+        renderCalendar();
+        switchView('wardrobe');
+      } else {
+        applyWorkspaceData({ items: [], outfits: [], collections: [], user: accountUser, theme: DEFAULT_THEME }, accountUser);
+        auth.setLoadErrorActions(false);
+        auth.showAuthGate(false);
+        updateSyncBadge();
+        applyTheme();
+        renderUserProfile();
+        render();
+        renderCalendar();
+        switchView('wardrobe');
+
+        const legacy = await cloudStore.inspectLegacyIndexedDb(openDb, readWorkspace);
+        if (!isStale() && legacy.hasData) {
+          promptLegacyImport(legacy, accountUser);
+        }
+      }
+    } catch (err) {
+      if (isStale()) return;
+      state.storageMode = 'unauthenticated';
+      state.activeUserId = null;
+      state.activeUserEmail = '';
+      auth.showAuthGate(true);
+      auth.switchPanel('signin', false);
+      auth.setBanner('error', `Could not load your cloud wardrobe: ${err?.message || 'Database error.'}`);
+      auth.setLoadErrorActions(true);
+    }
+  }
+
+  async function enterDevSqliteMode() {
+    resetInMemoryWorkspace();
+    state.storageMode = 'dev-sqlite';
+    state.activeUserId = 'local-dev';
+    state.activeUserEmail = '';
     try {
       state.db = await openDb();
       const localData = await readWorkspace(state.db);
-      state.items = Array.isArray(localData.items) ? localData.items : [];
-      state.outfits = Array.isArray(localData.outfits) ? localData.outfits : [];
-      state.collections = Array.isArray(localData.collections) ? localData.collections : [];
-      if (localData.user) state.user = { ...DEFAULT_USER, ...localData.user };
-      if (localData.theme) state.theme = { ...DEFAULT_THEME, ...localData.theme };
+      applyWorkspaceData(localData, { name: 'Sanjay', role: 'Personal Wardrobe', email: '' });
     } catch {
-      toast('Local browser storage is unavailable.');
+      // IndexedDB unavailable in dev
     }
 
-    // Sync with VestIQ Python backend when available
     try {
       const res = await fetch('/api/workspace', { cache: 'no-store' });
       if (res.ok) {
@@ -1046,27 +1404,41 @@
         const remote = await res.json();
         const remoteHasData = (remote.items?.length || 0) > 0 || (remote.outfits?.length || 0) > 0 || (remote.collections?.length || 0) > 0;
         const localHasData = state.items.length > 0 || state.outfits.length > 0 || state.collections.length > 0;
-
         if (remoteHasData) {
-          state.items = remote.items || [];
-          state.outfits = remote.outfits || [];
-          state.collections = remote.collections || [];
+          applyWorkspaceData(remote, { name: 'Sanjay', role: 'Personal Wardrobe', email: '' });
         } else if (localHasData) {
-          await syncBackendWorkspace();
+          await syncDevBackendWorkspace();
         }
-        if (remote.user) state.user = { ...DEFAULT_USER, ...remote.user };
-        if (remote.theme) state.theme = { ...DEFAULT_THEME, ...remote.theme };
         await saveIndexedDb();
       }
     } catch {
-      // Running statically without backend server
+      // Static local dev without server
     }
 
-    state.studio.styleMode = state.theme.styleMode || 'unisex';
+    updateSyncBadge();
     applyTheme();
     renderUserProfile();
     render();
     renderCalendar();
+  }
+
+  const auth = window.createVestIQAuth
+    ? window.createVestIQAuth({
+      $, $$,
+      onSessionReady: handleSupabaseSession,
+      onSignedOut: resetInMemoryWorkspace,
+      onDevSqliteMode: enterDevSqliteMode
+    })
+    : null;
+
+  async function init() {
+    bindEvents();
+    if (auth) {
+      await auth.start();
+      return;
+    }
+    // Fallback only if auth module script failed to load
+    $('#auth-gate')?.removeAttribute('hidden');
   }
 
   init();

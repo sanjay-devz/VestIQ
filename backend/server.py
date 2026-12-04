@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import mimetypes
+import os
 import posixpath
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +18,77 @@ import db
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
 ASSETS_DIR = ROOT_DIR / "assets"
+DEV_SQLITE_AUTO = False
+
+
+def _load_dotenv_file(path: Path) -> None:
+    if not path.is_file():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+def _pick_env(*names: str) -> str:
+    for name in names:
+        val = (os.environ.get(name) or "").strip()
+        if val:
+            return val
+    return ""
+
+
+def _is_secret_supabase_key(key: str) -> bool:
+    if not key:
+        return False
+    if key.startswith("sb_secret_"):
+        return True
+    parts = key.split(".")
+    if len(parts) == 3:
+        try:
+            padded = parts[1] + "=" * ((4 - len(parts[1]) % 4) % 4)
+            payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+            if isinstance(payload, dict) and payload.get("role") == "service_role":
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def get_public_runtime_config() -> dict:
+    _load_dotenv_file(ROOT_DIR / ".env.local")
+    _load_dotenv_file(ROOT_DIR / ".env")
+
+    supabase_url = _pick_env(
+        "VESTIQ_SUPABASE_URL",
+        "SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "VITE_SUPABASE_URL",
+    )
+    pub_key = _pick_env(
+        "VESTIQ_SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+        "VITE_SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_ANON_KEY",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "VITE_SUPABASE_ANON_KEY",
+    )
+    if _is_secret_supabase_key(pub_key):
+        pub_key = ""
+
+    auto_dev = DEV_SQLITE_AUTO or os.environ.get("VESTIQ_DEV_LOCAL_SQLITE", "").strip() == "1"
+    return {
+        "supabaseUrl": supabase_url,
+        "supabasePublishableKey": pub_key,
+        "devSqliteAvailable": True,
+        "devSqliteAutoEnter": auto_dev,
+    }
 
 
 class VestIQHandler(BaseHTTPRequestHandler):
@@ -69,7 +142,11 @@ class VestIQHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
 
         if path == "/api/health":
-            self._send_json(HTTPStatus.OK, {"ok": True, "app": "VestIQ"})
+            self._send_json(HTTPStatus.OK, {"ok": True, "app": "VestIQ", "mode": "local-dev"})
+            return
+
+        if path == "/api/config":
+            self._send_json(HTTPStatus.OK, get_public_runtime_config())
             return
 
         if path == "/api/workspace":
@@ -124,10 +201,17 @@ class VestIQHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    global DEV_SQLITE_AUTO
     parser = argparse.ArgumentParser(description="Run the VestIQ wardrobe server.")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind")
     parser.add_argument("--port", type=int, default=8000, help="Port to listen on")
+    parser.add_argument(
+        "--dev-sqlite",
+        action="store_true",
+        help="Auto-enter development-only local SQLite mode without Supabase auth (localhost only)",
+    )
     args = parser.parse_args()
+    DEV_SQLITE_AUTO = bool(args.dev_sqlite)
 
     db.init_db()
     server = ThreadingHTTPServer((args.host, args.port), VestIQHandler)

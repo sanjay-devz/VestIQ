@@ -433,6 +433,7 @@
         updatedAt: Date.now()
       };
 
+      const prevItems = clone(state.items);
       if (existing) {
         state.items = state.items.map(i => (i.id === existing.id ? item : i));
       } else {
@@ -441,7 +442,13 @@
 
       state.filter = 'all';
       persist(existing ? 'Your 2D design changes are saved.' : 'Piece saved to your wardrobe.')
-        .then(() => switchView('wardrobe'));
+        .then(ok => {
+          if (ok) {
+            switchView('wardrobe');
+          } else {
+            state.items = prevItems;
+          }
+        });
     }
 
     function bindStudioEvents() {

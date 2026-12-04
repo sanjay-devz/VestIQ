@@ -39,7 +39,14 @@
         createdAt: Date.now()
       };
       state.collections.unshift(entry);
-      persist(`★ Saved “${cleanName}” to Collections!`);
+      const savePromise = persist(`★ Saved “${cleanName}” to Collections!`).then(ok => {
+        if (!ok) {
+          state.collections = state.collections.filter(c => c.id !== entry.id);
+          renderCollections();
+        }
+        return ok;
+      });
+      entry._savePromise = savePromise;
       return entry;
     }
 
@@ -86,9 +93,12 @@
 
       const handleDeleteCol = col => {
         if (!window.confirm(`Remove “${col.name}” from Collections? Your wardrobe clothes stay safe.`)) return;
+        const prevCollections = [...state.collections];
         state.collections = state.collections.filter(c => c.id !== col.id);
-        persist('Removed from Collections.');
-        renderCollections();
+        persist('Removed from Collections.').then(ok => {
+          if (!ok) state.collections = prevCollections;
+          renderCollections();
+        });
       };
 
       if (window.VestIQReact?.hasReact()) {
@@ -173,9 +183,12 @@
           const col = state.collections.find(c => c.id === btn.dataset.colDelete);
           if (!col) return;
           if (!window.confirm(`Remove “${col.name}” from Collections? Your wardrobe clothes stay safe.`)) return;
+          const prevCollections = [...state.collections];
           state.collections = state.collections.filter(c => c.id !== col.id);
-          persist('Removed from Collections.');
-          renderCollections();
+          persist('Removed from Collections.').then(ok => {
+            if (!ok) state.collections = prevCollections;
+            renderCollections();
+          });
         });
       });
     }
@@ -198,16 +211,23 @@
           return;
         }
         const outfitName = $('#reuse-collection-name').value.trim() || col.name;
-        state.outfits.push({
+        const entry = {
           id: newId(),
           name: outfitName,
           date,
           itemIds: validIds
-        });
-        $('#reuse-collection-dialog').close();
-        state.cursor = state.calendarView === 'week' ? startOfWeek(fromKey(date)) : fromKey(date);
+        };
+        state.outfits.push(entry);
         persist(`Scheduled “${outfitName}” for ${dateLabel(date, { month: 'short', day: 'numeric' })}.`)
-          .then(() => switchView('planner'));
+          .then(ok => {
+            if (ok) {
+              $('#reuse-collection-dialog').close();
+              state.cursor = state.calendarView === 'week' ? startOfWeek(fromKey(date)) : fromKey(date);
+              switchView('planner');
+            } else {
+              state.outfits = state.outfits.filter(o => o.id !== entry.id);
+            }
+          });
       });
     }
 
